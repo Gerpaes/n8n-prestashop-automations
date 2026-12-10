@@ -1,0 +1,588 @@
+{
+  "updatedAt": "2026-12-10T12:17:20.000Z",
+  "createdAt": "2026-12-03T12:13:33.591Z",
+  "id": "mQx8bGDwQuqGJWbj",
+  "name": "Bot productos v1 (#3)",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://prestashop.local/api/images/products/{{ $('Crear producto').item.json.body.product.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "data"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        816,
+        -400
+      ],
+      "id": "04de2263-4837-4f9d-84f9-954236326abb",
+      "name": "Subir imagen",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "gqOsiw2ic3QwXNEV",
+          "name": "PrestaShop WS - bot Telegram v1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -464,
+        0
+      ],
+      "id": "5cd86646-e4d1-441b-938a-bca421386a5b",
+      "name": "Telegram Trigger",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://prestashop.local/api/products",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Output-Format",
+              "value": "JSON"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/xml",
+        "body": "=<prestashop>\n  <product>\n    <id_category_default>2</id_category_default>\n    <id_tax_rules_group>1</id_tax_rules_group>\n    <price>{{ $('Parsear y validar').item.json.precio_sin_iva }}</price>\n    <active>0</active>\n    <state>1</state>\n    <reference>TG-{{ $('Parsear y validar').item.json.chat_id }}-{{ $('Parsear y validar').item.json.message_id }}</reference>\n    <name><language id=\"1\"><![CDATA[{{ $('Parsear y validar').item.json.titulo }}]]></language></name>\n    <link_rewrite><language id=\"1\"><![CDATA[{{ $('Parsear y validar').item.json.slug }}]]></language></link_rewrite>\n    <associations>\n      <categories>\n        <category><id>2</id></category>\n      </categories>\n    </associations>\n  </product>\n</prestashop>",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        160,
+        -192
+      ],
+      "id": "6de56f2b-77b9-4409-9d53-2a07788e0800",
+      "name": "Crear producto",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "gqOsiw2ic3QwXNEV",
+          "name": "PrestaShop WS - bot Telegram v1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Configuración de la tienda (si cambia algo, se toca solo aquí)\nconst IVA = 0.21;\nconst MAX_TITULO = 128;   // límite de \"name\" en PrestaShop\nconst MAX_CANTIDAD = 999; // tope razonable para piezas hechas a mano\n\nconst msg = $input.first().json.message ?? {};\nconst caption = (msg.caption ?? '').trim();\nconst fotos = msg.photo ?? [];\nconst foto = fotos.at(-1); // la última = la de mayor tamaño\n\n// Datos comunes a la respuesta buena y a la de error\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\n\n// --- Validaciones ---\nif (!foto) return fallo('Envía una foto con el título y el precio en el pie de foto.');\n\nconst lineas = caption.split('\\n').map(l => l.trim()).filter(l => l !== '');\nif (lineas.length < 2 || lineas.length > 3) {\n  return fallo('El pie de foto debe tener 2 o 3 líneas: título, precio (por ejemplo 8,50) y, si quieres, la cantidad.');\n}\n\nconst [titulo, precioTexto, cantidadTexto] = lineas;\nif (titulo.length > MAX_TITULO) return fallo(`El título es demasiado largo (máximo ${MAX_TITULO} caracteres).`);\nif (titulo.includes(']]>')) return fallo('El título contiene caracteres no permitidos.');\n\n// Precio: quita \"€\" y espacios, y cambia la coma decimal por punto\nconst precioNormalizado = precioTexto\n  .replace(/€/g, '')\n  .replace(/\\s/g, '')\n  .replace(',', '.');\n\nif (!/^\\d+(\\.\\d{1,2})?$/.test(precioNormalizado)) return fallo('El precio no es válido. Escríbelo así: 8,50');\nconst precioFinal = Number(precioNormalizado);\nif (precioFinal <= 0) return fallo('El precio debe ser mayor que 0.');\n\n// Cantidad: opcional, entero entre 1 y MAX_CANTIDAD; si no viene, 1\nlet cantidad = 1;\nif (cantidadTexto !== undefined) {\n  if (!/^\\d+$/.test(cantidadTexto)) return fallo('La cantidad debe ser un número entero, por ejemplo 2.');\n  cantidad = Number(cantidadTexto);\n  if (cantidad < 1 || cantidad > MAX_CANTIDAD) return fallo(`La cantidad debe estar entre 1 y ${MAX_CANTIDAD}.`);\n}\n\n// Precio sin IVA con 6 decimales (como lo guarda PrestaShop)\nconst precioSinIva = (precioFinal / (1 + IVA)).toFixed(6);\n\n// URL amigable: minúsculas, sin tildes, solo a-z/0-9 separados por un guion\nconst slug = titulo\n  .toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/[^a-z0-9]+/g, '-')\n  .replace(/^-+|-+$/g, '');\n\nreturn [{ json: {\n  ...base,\n  ok: true,\n  error: null,\n  titulo,\n  precio_final: precioFinal,\n  precio_texto: precioFinal.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }),\n  precio_sin_iva: precioSinIva,\n  cantidad,\n  slug,\n  file_id: foto.file_id,\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        0
+      ],
+      "id": "c168f9dd-8d9f-465e-8ec3-502a080b5a8e",
+      "name": "Parsear y validar"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "0c00d8ef-b143-4d43-854b-f0a530449a0f",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -48,
+        0
+      ],
+      "id": "28744a62-078d-42a4-b5f3-98fd65361436",
+      "name": "¿Mensaje válido?"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Parsear y validar').item.json.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        -400
+      ],
+      "id": "9225f613-b92e-4fd3-9bbb-85ee272993a2",
+      "name": "Descargar foto",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e2058238-3cb7-47e7-8bfc-b3c9ce6a98af",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 201,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        368,
+        -192
+      ],
+      "id": "54c1f7f0-73f2-482c-a15f-9bee9e290b50",
+      "name": "¿Producto creado?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parsear y validar').item.json.chat_id }}",
+        "text": "=✅ Producto creado (desactivado)\n{{ $('Parsear y validar').item.json.titulo }} · {{ $('Parsear y validar').item.json.precio_texto }} · {{ $('Parsear y validar').item.json.cantidad }} ud.\nID: {{ $('Crear producto').item.json.body.product.id }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": "={{ $('Parsear y validar').item.json.message_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1728,
+        -608
+      ],
+      "id": "4726c6e9-3764-41d5-af84-84159dd75a43",
+      "name": "Responder OK",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=http://prestashop.local/api/stock_availables/{{ $('Crear producto').item.json.body.product.associations.stock_availables[0].id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1056,
+        -400
+      ],
+      "id": "eb2d727e-b04a-4736-87a7-4fb338102635",
+      "name": "Leer stock",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "gqOsiw2ic3QwXNEV",
+          "name": "PrestaShop WS - bot Telegram v1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=http://prestashop.local/api/stock_availables/{{ $('Crear producto').item.json.body.product.associations.stock_availables[0].id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/xml",
+        "body": "={{ $('Leer stock').item.json.data.replace(/<quantity>[\\s\\S]*?<\\/quantity>/, '<quantity><![CDATA[' + $('Parsear y validar').item.json.cantidad + ']]></quantity>') }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1232,
+        -400
+      ],
+      "id": "bd7a25a3-ff48-4503-b6ea-4cba4b50d755",
+      "name": "Poner stock",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "gqOsiw2ic3QwXNEV",
+          "name": "PrestaShop WS - bot Telegram v1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c7b0e929-9d32-49c5-bc38-c36f45fa686b",
+              "leftValue": "={{ $json.statusCode }}",
+              "rightValue": 200,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1440,
+        -416
+      ],
+      "id": "c00e1bf1-4c48-48c7-9fbb-4f3b6a0b02b7",
+      "name": "¿Stock actualizado?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parsear y validar').item.json.chat_id }}",
+        "text": "=❌ {{ $json.error }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": "={{ $('Parsear y validar').item.json.message_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        192,
+        16
+      ],
+      "id": "58cba0f5-b1a6-476e-bc7e-bbf22dc2e30e",
+      "name": "Responder error validación",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parsear y validar').item.json.chat_id }}",
+        "text": "=❌ No se pudo crear el producto en la tienda (código {{ $json.statusCode }}). No lo vuelvas a enviar todavía: avisa a Gerson.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": "={{ $('Parsear y validar').item.json.message_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        624,
+        -176
+      ],
+      "id": "d039a251-74a7-49c3-8052-fc88b2eff13b",
+      "name": "Responder error tienda",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Parsear y validar').item.json.chat_id }}",
+        "text": "=⚠️ Producto creado (desactivado), pero no se pudo poner el stock. {{ $('Parsear y validar').item.json.titulo }} · ID: {{ $('Crear producto').item.json.body.product.id }} No lo vuelvas a enviar: pon la cantidad desde la tienda o avisa a Gerson.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": "={{ $('Parsear y validar').item.json.message_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1728,
+        -400
+      ],
+      "id": "ae4df298-81b0-42fe-a1bf-375abd5b73f8",
+      "name": "Responder aviso stock",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Parsear y validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir imagen": {
+      "main": [
+        [
+          {
+            "node": "Leer stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear y validar": {
+      "main": [
+        [
+          {
+            "node": "¿Mensaje válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Mensaje válido?": {
+      "main": [
+        [
+          {
+            "node": "Crear producto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error validación",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear producto": {
+      "main": [
+        [
+          {
+            "node": "¿Producto creado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Descargar foto": {
+      "main": [
+        [
+          {
+            "node": "Subir imagen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Producto creado?": {
+      "main": [
+        [
+          {
+            "node": "Descargar foto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error tienda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder OK": {
+      "main": [
+        []
+      ]
+    },
+    "Leer stock": {
+      "main": [
+        [
+          {
+            "node": "Poner stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Poner stock": {
+      "main": [
+        [
+          {
+            "node": "¿Stock actualizado?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Stock actualizado?": {
+      "main": [
+        [
+          {
+            "node": "Responder OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder aviso stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "versionId": "539c18b1-4a7b-4cb4-91b5-cfb9b7557439",
+  "activeVersionId": "539c18b1-4a7b-4cb4-91b5-cfb9b7557439",
+  "versionCounter": 178,
+  "triggerCount": 1,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-03T12:13:33.593Z",
+      "createdAt": "2026-12-03T12:13:33.593Z",
+      "role": "workflow:owner",
+      "workflowId": "mQx8bGDwQuqGJWbj",
+      "projectId": "iCxcpxHaAXHpOf4N",
+      "project": {
+        "updatedAt": "2026-07-25T09:08:02.629Z",
+        "createdAt": "2026-07-25T08:46:52.047Z",
+        "id": "iCxcpxHaAXHpOf4N",
+        "name": "Gerson Paredes <gerson.dallyn@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "46615cd6-9daf-4e28-b300-e753f1c54701"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "v1.0 - alta de productos",
+    "description": "Flujo subir un producto\n"
+  }
+}
