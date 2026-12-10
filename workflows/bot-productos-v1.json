@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-10T12:17:20.000Z",
+  "updatedAt": "2026-12-10T13:33:49.178Z",
   "createdAt": "2026-12-03T12:13:33.591Z",
   "id": "mQx8bGDwQuqGJWbj",
   "name": "Bot productos v1 (#3)",
@@ -36,7 +36,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        816,
+        1024,
         -400
       ],
       "id": "04de2263-4837-4f9d-84f9-954236326abb",
@@ -101,7 +101,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        160,
+        368,
         -192
       ],
       "id": "6de56f2b-77b9-4409-9d53-2a07788e0800",
@@ -115,12 +115,12 @@
     },
     {
       "parameters": {
-        "jsCode": "// Configuración de la tienda (si cambia algo, se toca solo aquí)\nconst IVA = 0.21;\nconst MAX_TITULO = 128;   // límite de \"name\" en PrestaShop\nconst MAX_CANTIDAD = 999; // tope razonable para piezas hechas a mano\n\nconst msg = $input.first().json.message ?? {};\nconst caption = (msg.caption ?? '').trim();\nconst fotos = msg.photo ?? [];\nconst foto = fotos.at(-1); // la última = la de mayor tamaño\n\n// Datos comunes a la respuesta buena y a la de error\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\n\n// --- Validaciones ---\nif (!foto) return fallo('Envía una foto con el título y el precio en el pie de foto.');\n\nconst lineas = caption.split('\\n').map(l => l.trim()).filter(l => l !== '');\nif (lineas.length < 2 || lineas.length > 3) {\n  return fallo('El pie de foto debe tener 2 o 3 líneas: título, precio (por ejemplo 8,50) y, si quieres, la cantidad.');\n}\n\nconst [titulo, precioTexto, cantidadTexto] = lineas;\nif (titulo.length > MAX_TITULO) return fallo(`El título es demasiado largo (máximo ${MAX_TITULO} caracteres).`);\nif (titulo.includes(']]>')) return fallo('El título contiene caracteres no permitidos.');\n\n// Precio: quita \"€\" y espacios, y cambia la coma decimal por punto\nconst precioNormalizado = precioTexto\n  .replace(/€/g, '')\n  .replace(/\\s/g, '')\n  .replace(',', '.');\n\nif (!/^\\d+(\\.\\d{1,2})?$/.test(precioNormalizado)) return fallo('El precio no es válido. Escríbelo así: 8,50');\nconst precioFinal = Number(precioNormalizado);\nif (precioFinal <= 0) return fallo('El precio debe ser mayor que 0.');\n\n// Cantidad: opcional, entero entre 1 y MAX_CANTIDAD; si no viene, 1\nlet cantidad = 1;\nif (cantidadTexto !== undefined) {\n  if (!/^\\d+$/.test(cantidadTexto)) return fallo('La cantidad debe ser un número entero, por ejemplo 2.');\n  cantidad = Number(cantidadTexto);\n  if (cantidad < 1 || cantidad > MAX_CANTIDAD) return fallo(`La cantidad debe estar entre 1 y ${MAX_CANTIDAD}.`);\n}\n\n// Precio sin IVA con 6 decimales (como lo guarda PrestaShop)\nconst precioSinIva = (precioFinal / (1 + IVA)).toFixed(6);\n\n// URL amigable: minúsculas, sin tildes, solo a-z/0-9 separados por un guion\nconst slug = titulo\n  .toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/[^a-z0-9]+/g, '-')\n  .replace(/^-+|-+$/g, '');\n\nreturn [{ json: {\n  ...base,\n  ok: true,\n  error: null,\n  titulo,\n  precio_final: precioFinal,\n  precio_texto: precioFinal.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }),\n  precio_sin_iva: precioSinIva,\n  cantidad,\n  slug,\n  file_id: foto.file_id,\n}}];"
+        "jsCode": "// Configuración de la tienda (si cambia algo, se toca solo aquí)\nconst IVA = 0.21;\nconst MAX_TITULO = 128;   // límite de \"name\" en PrestaShop\nconst MAX_CANTIDAD = 999; // tope razonable para piezas hechas a mano\n\nconst msg = $('Telegram Trigger').first().json.message ?? {};\nconst caption = (msg.caption ?? '').trim();\nconst fotos = msg.photo ?? [];\nconst foto = fotos.at(-1); // la última = la de mayor tamaño\n\n// Datos comunes a la respuesta buena y a la de error\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\n\n// --- Validaciones ---\nif (!foto) return fallo('Envía una foto con el título y el precio en el pie de foto.');\n\nconst lineas = caption.split('\\n').map(l => l.trim()).filter(l => l !== '');\nif (lineas.length < 2 || lineas.length > 3) {\n  return fallo('El pie de foto debe tener 2 o 3 líneas: título, precio (por ejemplo 8,50) y, si quieres, la cantidad.');\n}\n\nconst [titulo, precioTexto, cantidadTexto] = lineas;\nif (titulo.length > MAX_TITULO) return fallo(`El título es demasiado largo (máximo ${MAX_TITULO} caracteres).`);\nif (titulo.includes(']]>')) return fallo('El título contiene caracteres no permitidos.');\n\n// Precio: quita \"€\" y espacios, y cambia la coma decimal por punto\nconst precioNormalizado = precioTexto\n  .replace(/€/g, '')\n  .replace(/\\s/g, '')\n  .replace(',', '.');\n\nif (!/^\\d+(\\.\\d{1,2})?$/.test(precioNormalizado)) return fallo('El precio no es válido. Escríbelo así: 8,50');\nconst precioFinal = Number(precioNormalizado);\nif (precioFinal <= 0) return fallo('El precio debe ser mayor que 0.');\n\n// Cantidad: opcional, entero entre 1 y MAX_CANTIDAD; si no viene, 1\nlet cantidad = 1;\nif (cantidadTexto !== undefined) {\n  if (!/^\\d+$/.test(cantidadTexto)) return fallo('La cantidad debe ser un número entero, por ejemplo 2.');\n  cantidad = Number(cantidadTexto);\n  if (cantidad < 1 || cantidad > MAX_CANTIDAD) return fallo(`La cantidad debe estar entre 1 y ${MAX_CANTIDAD}.`);\n}\n\n// Precio sin IVA con 6 decimales (como lo guarda PrestaShop)\nconst precioSinIva = (precioFinal / (1 + IVA)).toFixed(6);\n\n// URL amigable: minúsculas, sin tildes, solo a-z/0-9 separados por un guion\nconst slug = titulo\n  .toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/[^a-z0-9]+/g, '-')\n  .replace(/^-+|-+$/g, '');\n\nreturn [{ json: {\n  ...base,\n  ok: true,\n  error: null,\n  titulo,\n  precio_final: precioFinal,\n  precio_texto: precioFinal.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }),\n  precio_sin_iva: precioSinIva,\n  cantidad,\n  slug,\n  file_id: foto.file_id,\n}}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -256,
+        -48,
         0
       ],
       "id": "c168f9dd-8d9f-465e-8ec3-502a080b5a8e",
@@ -154,7 +154,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        -48,
+        160,
         0
       ],
       "id": "28744a62-078d-42a4-b5f3-98fd65361436",
@@ -169,7 +169,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        592,
+        800,
         -400
       ],
       "id": "9225f613-b92e-4fd3-9bbb-85ee272993a2",
@@ -208,7 +208,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        368,
+        576,
         -192
       ],
       "id": "54c1f7f0-73f2-482c-a15f-9bee9e290b50",
@@ -226,7 +226,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1728,
+        1936,
         -608
       ],
       "id": "4726c6e9-3764-41d5-af84-84159dd75a43",
@@ -255,7 +255,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1056,
+        1264,
         -400
       ],
       "id": "eb2d727e-b04a-4736-87a7-4fb338102635",
@@ -289,7 +289,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1232,
+        1440,
         -400
       ],
       "id": "bd7a25a3-ff48-4503-b6ea-4cba4b50d755",
@@ -328,7 +328,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1440,
+        1648,
         -416
       ],
       "id": "c00e1bf1-4c48-48c7-9fbb-4f3b6a0b02b7",
@@ -346,7 +346,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        192,
+        400,
         16
       ],
       "id": "58cba0f5-b1a6-476e-bc7e-bbf22dc2e30e",
@@ -370,7 +370,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        624,
+        832,
         -176
       ],
       "id": "d039a251-74a7-49c3-8052-fc88b2eff13b",
@@ -394,7 +394,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1728,
+        1936,
         -400
       ],
       "id": "ae4df298-81b0-42fe-a1bf-375abd5b73f8",
@@ -405,18 +405,46 @@
           "name": "Telegram - arteycrochet_productos_bot"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "9BcSI97b6xdPenIp",
+          "mode": "list",
+          "cachedResultName": "usuarios_autorizados",
+          "cachedResultUrl": "/projects/iCxcpxHaAXHpOf4N/datatables/9BcSI97b6xdPenIp"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "user_id",
+              "keyValue": "={{ $json.message.from.id }}"
+            },
+            {
+              "keyName": "activo",
+              "condition": "isTrue"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -256,
+        0
+      ],
+      "id": "35806270-2dda-42eb-97a8-261433f37c71",
+      "name": "¿Usuario autorizado?"
     }
   ],
   "connections": {
     "Telegram Trigger": {
       "main": [
-        [
-          {
-            "node": "Parsear y validar",
-            "type": "main",
-            "index": 0
-          }
-        ]
+        []
       ]
     },
     "Subir imagen": {
@@ -543,21 +571,35 @@
           }
         ]
       ]
+    },
+    "¿Usuario autorizado?": {
+      "main": [
+        [
+          {
+            "node": "Parsear y validar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate",
-    "availableInMCP": false
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "BMFtP3IBSP4o0r7k",
+    "callerPolicy": "workflowsFromSameOwner"
   },
   "staticData": null,
   "meta": {
     "templateCredsSetupCompleted": true
   },
   "nodeGroups": [],
-  "versionId": "539c18b1-4a7b-4cb4-91b5-cfb9b7557439",
-  "activeVersionId": "539c18b1-4a7b-4cb4-91b5-cfb9b7557439",
-  "versionCounter": 178,
+  "versionId": "9d9f9b31-4503-4197-b2bd-a40c8e162d75",
+  "activeVersionId": "9d9f9b31-4503-4197-b2bd-a40c8e162d75",
+  "versionCounter": 199,
   "triggerCount": 1,
   "sourceWorkflowId": null,
   "tags": [],
@@ -582,7 +624,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "v1.0 - alta de productos",
-    "description": "Flujo subir un producto\n"
+    "name": "v1.2",
+    "description": "avisos de error"
   }
 }

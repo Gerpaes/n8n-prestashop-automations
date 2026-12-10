@@ -1,0 +1,96 @@
+{
+  "updatedAt": "2026-12-10T13:31:09.082Z",
+  "createdAt": "2026-12-10T13:28:51.647Z",
+  "id": "BMFtP3IBSP4o0r7k",
+  "name": "Avisos de error",
+  "description": null,
+  "active": true,
+  "isArchived": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c47c2e1b-89dd-4e9b-af0e-a5465772fee2",
+      "name": "Error Trigger"
+    },
+    {
+      "parameters": {
+        "chatId": "5394216063",
+        "text": "=⚠️ Error en «{{ $json.workflow.name }}»\nNodo: {{ $json.execution.lastNodeExecuted }}\nError: {{ $json.execution.error.message }}\n{{ $json.execution.url }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "646ce225-4556-4836-9d90-8c1e3151e51c",
+      "name": "Avisar a Gerson",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Avisar a Gerson",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "staticData": null,
+  "meta": null,
+  "nodeGroups": [],
+  "versionId": "2fa3fbf2-5fa6-4a38-b763-ebb8163c9350",
+  "activeVersionId": "2fa3fbf2-5fa6-4a38-b763-ebb8163c9350",
+  "versionCounter": 6,
+  "triggerCount": 0,
+  "sourceWorkflowId": null,
+  "tags": [],
+  "shared": [
+    {
+      "updatedAt": "2026-12-10T13:28:51.649Z",
+      "createdAt": "2026-12-10T13:28:51.649Z",
+      "role": "workflow:owner",
+      "workflowId": "BMFtP3IBSP4o0r7k",
+      "projectId": "iCxcpxHaAXHpOf4N",
+      "project": {
+        "updatedAt": "2026-07-25T09:08:02.629Z",
+        "createdAt": "2026-07-25T08:46:52.047Z",
+        "id": "iCxcpxHaAXHpOf4N",
+        "name": "Gerson Paredes <gerson.dallyn@gmail.com>",
+        "type": "personal",
+        "icon": null,
+        "description": null,
+        "customTelemetryTags": [],
+        "creatorId": "46615cd6-9daf-4e28-b300-e753f1c54701"
+      }
+    }
+  ],
+  "versionMetadata": {
+    "name": "v1.0",
+    "description": "avisos a Gerson"
+  }
+}
