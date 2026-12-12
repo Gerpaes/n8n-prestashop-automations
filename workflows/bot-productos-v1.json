@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T16:48:51.716Z",
+  "updatedAt": "2026-12-12T17:39:56.246Z",
   "createdAt": "2026-12-03T12:13:33.591Z",
   "id": "mQx8bGDwQuqGJWbj",
   "name": "Bot productos v1 (#3)",
@@ -116,7 +116,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Configuración de la tienda (si cambia algo, se toca solo aquí)\nconst IVA = 0.21;\nconst MAX_TITULO = 128;   // límite de \"name\" en PrestaShop\nconst MAX_CANTIDAD = 999; // tope razonable para piezas hechas a mano\n\nconst msg = $('Telegram Trigger').first().json.message ?? {};\nconst caption = (msg.caption ?? '').trim();\nconst fotos = msg.photo ?? [];\nconst foto = fotos.at(-1); // la última = la de mayor tamaño\n\n// Datos comunes a la respuesta buena y a la de error\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\n\n// --- Validaciones ---\nif (!foto) return fallo('Envía una foto con el título y el precio en el pie de foto.');\n\nconst lineas = caption.split('\\n').map(l => l.trim()).filter(l => l !== '');\nif (lineas.length < 2 || lineas.length > 3) {\n  return fallo('El pie de foto debe tener 2 o 3 líneas: título, precio (por ejemplo 8,50) y, si quieres, la cantidad.');\n}\n\nconst [titulo, precioTexto, cantidadTexto] = lineas;\nif (titulo.length > MAX_TITULO) return fallo(`El título es demasiado largo (máximo ${MAX_TITULO} caracteres).`);\nif (titulo.includes(']]>')) return fallo('El título contiene caracteres no permitidos.');\n\n// Precio: quita \"€\" y espacios, y cambia la coma decimal por punto\nconst precioNormalizado = precioTexto\n  .replace(/€/g, '')\n  .replace(/\\s/g, '')\n  .replace(',', '.');\n\nif (!/^\\d+(\\.\\d{1,2})?$/.test(precioNormalizado)) return fallo('El precio no es válido. Escríbelo así: 8,50');\nconst precioFinal = Number(precioNormalizado);\nif (precioFinal <= 0) return fallo('El precio debe ser mayor que 0.');\n\n// Cantidad: opcional, entero entre 1 y MAX_CANTIDAD; si no viene, 1\nlet cantidad = 1;\nif (cantidadTexto !== undefined) {\n  if (!/^\\d+$/.test(cantidadTexto)) return fallo('La cantidad debe ser un número entero, por ejemplo 2.');\n  cantidad = Number(cantidadTexto);\n  if (cantidad < 1 || cantidad > MAX_CANTIDAD) return fallo(`La cantidad debe estar entre 1 y ${MAX_CANTIDAD}.`);\n}\n\n// Precio sin IVA con 6 decimales (como lo guarda PrestaShop)\nconst precioSinIva = (precioFinal / (1 + IVA)).toFixed(6);\n\n// URL amigable: minúsculas, sin tildes, solo a-z/0-9 separados por un guion\nconst slug = titulo\n  .toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/[^a-z0-9]+/g, '-')\n  .replace(/^-+|-+$/g, '');\n\nreturn [{ json: {\n  ...base,\n  ok: true,\n  error: null,\n  titulo,\n  precio_final: precioFinal,\n  precio_texto: precioFinal.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }),\n  precio_sin_iva: precioSinIva,\n  cantidad,\n  slug,\n  file_id: foto.file_id,\n}}];"
+        "jsCode": "// Configuración de la tienda (si cambia algo, se toca solo aquí)\nconst IVA = 0.21;\nconst MAX_TITULO = 128;   // límite de \"name\" en PrestaShop\nconst MAX_CANTIDAD = 999; // tope razonable para piezas hechas a mano\nconst escaparHtml = (texto) => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst msg = $('Telegram Trigger').first().json.message ?? {};\nconst caption = (msg.caption ?? '').trim();\nconst fotos = msg.photo ?? [];\nconst foto = fotos.at(-1); // la última = la de mayor tamaño\n\n// Datos comunes a la respuesta buena y a la de error\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\n\n// --- Validaciones ---\nif (!foto) return fallo('Envía una foto con el título y el precio en el pie de foto.');\n\nconst lineas = caption.split('\\n').map(l => l.trim()).filter(l => l !== '');\nif (lineas.length < 2 || lineas.length > 3) {\n  return fallo('El pie de foto debe tener 2 o 3 líneas: título, precio (por ejemplo 8,50) y, si quieres, la cantidad.');\n}\n\nconst [titulo, precioTexto, cantidadTexto] = lineas;\nif (titulo.length > MAX_TITULO) return fallo(`El título es demasiado largo (máximo ${MAX_TITULO} caracteres).`);\nif (titulo.includes(']]>')) return fallo('El título contiene caracteres no permitidos.');\n// PrestaShop (isCatalogName) no admite estos caracteres en el nombre del producto\nif (/[<>;=#{}]/.test(titulo)) return fallo('El título no puede llevar estos símbolos: < > ; = # { }');\n// Precio: quita \"€\" y espacios, y cambia la coma decimal por punto\nconst precioNormalizado = precioTexto\n  .replace(/€/g, '')\n  .replace(/\\s/g, '')\n  .replace(',', '.');\n\nif (!/^\\d+(\\.\\d{1,2})?$/.test(precioNormalizado)) return fallo('El precio no es válido. Escríbelo así: 8,50');\nconst precioFinal = Number(precioNormalizado);\nif (precioFinal <= 0) return fallo('El precio debe ser mayor que 0.');\n\n// Cantidad: opcional, entero entre 1 y MAX_CANTIDAD; si no viene, 1\nlet cantidad = 1;\nif (cantidadTexto !== undefined) {\n  if (!/^\\d+$/.test(cantidadTexto)) return fallo('La cantidad debe ser un número entero, por ejemplo 2.');\n  cantidad = Number(cantidadTexto);\n  if (cantidad < 1 || cantidad > MAX_CANTIDAD) return fallo(`La cantidad debe estar entre 1 y ${MAX_CANTIDAD}.`);\n}\n\n// Precio sin IVA con 6 decimales (como lo guarda PrestaShop)\nconst precioSinIva = (precioFinal / (1 + IVA)).toFixed(6);\n\n// URL amigable: minúsculas, sin tildes, solo a-z/0-9 separados por un guion\nconst slug = titulo\n  .toLowerCase()\n  .normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')\n  .replace(/[^a-z0-9]+/g, '-')\n  .replace(/^-+|-+$/g, '');\n\nreturn [{ json: {\n  ...base,\n  ok: true,\n  error: null,\n  titulo,\n  precio_final: precioFinal,\n  precio_texto: precioFinal.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }),\n  precio_sin_iva: precioSinIva,\n  cantidad,\n  slug,\n  file_id: foto.file_id,\n  titulo_html: escaparHtml(titulo),\n}}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -218,7 +218,7 @@
     {
       "parameters": {
         "chatId": "={{ $('Parsear y validar').item.json.chat_id }}",
-        "text": "=✅ Producto creado (desactivado)\n{{ $('Parsear y validar').item.json.titulo }} · {{ $('Parsear y validar').item.json.precio_texto }} · {{ $('Parsear y validar').item.json.cantidad }} ud.\nID: {{ $('Crear producto').item.json.body.product.id }}\nElige la categoría:",
+        "text": "=✅ Producto creado (desactivado)\n{{ $('Parsear y validar').item.json.titulo_html }} · {{ $('Parsear y validar').item.json.precio_texto }} · {{ $('Parsear y validar').item.json.cantidad }} ud.\nID: {{ $('Crear producto').item.json.body.product.id }}\nElige la categoría:",
         "replyMarkup": "inlineKeyboard",
         "inlineKeyboard": {
           "rows": [
@@ -274,6 +274,7 @@
         },
         "additionalFields": {
           "appendAttribution": false,
+          "parse_mode": "HTML",
           "reply_to_message_id": "={{ $('Parsear y validar').item.json.message_id }}"
         }
       },
@@ -391,9 +392,10 @@
     {
       "parameters": {
         "chatId": "={{ $('Parsear y validar').item.json.chat_id }}",
-        "text": "=❌ {{ $json.error }}",
+        "text": "=❌ {{ $json.error.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }}",
         "additionalFields": {
           "appendAttribution": false,
+          "parse_mode": "HTML",
           "reply_to_message_id": "={{ $('Parsear y validar').item.json.message_id }}"
         }
       },
@@ -418,6 +420,7 @@
         "text": "=❌ No se pudo crear el producto en la tienda (código {{ $json.statusCode }}). No lo vuelvas a enviar todavía: avisa a Gerson.",
         "additionalFields": {
           "appendAttribution": false,
+          "parse_mode": "HTML",
           "reply_to_message_id": "={{ $('Parsear y validar').item.json.message_id }}"
         }
       },
@@ -439,9 +442,10 @@
     {
       "parameters": {
         "chatId": "={{ $('Parsear y validar').item.json.chat_id }}",
-        "text": "=⚠️ Producto creado (desactivado), pero no se pudo poner el stock. {{ $('Parsear y validar').item.json.titulo }} · ID: {{ $('Crear producto').item.json.body.product.id }} No lo vuelvas a enviar: pon la cantidad desde la tienda o avisa a Gerson.",
+        "text": "=⚠️ Producto creado (desactivado), pero no se pudo poner el stock. {{ $('Parsear y validar').item.json.titulo_html}} · ID: {{ $('Crear producto').item.json.body.product.id }} No lo vuelvas a enviar: pon la cantidad desde la tienda o avisa a Gerson.",
         "additionalFields": {
           "appendAttribution": false,
+          "parse_mode": "HTML",
           "reply_to_message_id": "={{ $('Parsear y validar').item.json.message_id }}"
         }
       },
@@ -588,7 +592,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Categorías que el bot permite asignar (deben coincidir con los botones de «Responder OK»)\nconst CATEGORIAS = {\n  10: 'Bolsos',\n  3: 'Muñecos y Peluches',\n  11: 'Llaveros',\n  13: 'Flores y decoración',\n  14: 'Navidad',\n};\nconst ID_INICIO = 2;\n\nconst pulsacion = $('Telegram Trigger').first().json.callback_query ?? {};\nconst base = {\n  callback_query_id: pulsacion.id,\n  chat_id: pulsacion.message?.chat?.id,\n  message_id: pulsacion.message?.message_id,\n  texto_original: pulsacion.message?.text ?? '',\n};\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// Formatos: cat:<producto>:<categoría> · pub:<producto> · dsc:<producto> · lst:<categoría>\nconst coincidencia = /^(cat|pub|dsc|lst):(\\d+)(?::(\\d+))?$/.exec(pulsacion.data ?? '');\nif (!coincidencia) return fallo('Botón no válido.');\nconst [, accion, textoNumero, textoCategoria] = coincidencia;\n\n// lst: el número es una categoría, no un producto\nif (accion === 'lst') {\n  if (textoCategoria !== undefined) return fallo('Botón no válido.');\n  const idCategoria = Number(textoNumero);\n  const nombre = idCategoria === ID_INICIO ? 'Sin categoría (Inicio)' : CATEGORIAS[idCategoria];\n  if (!nombre) return fallo('Esa categoría no está disponible.');\n  return exito({ accion, id_producto: null, id_categoria: idCategoria, nombre_categoria: nombre });\n}\n\nconst idProducto = Number(textoNumero);\n\nif (accion === 'cat') {\n  if (textoCategoria === undefined) return fallo('Botón no válido.');\n  const idCategoria = Number(textoCategoria);\n  if (!(idCategoria in CATEGORIAS)) return fallo('Esa categoría no está disponible.');\n  return exito({ accion, id_producto: idProducto, id_categoria: idCategoria, nombre_categoria: CATEGORIAS[idCategoria] });\n}\n\n// pub y dsc no llevan categoría\nif (textoCategoria !== undefined) return fallo('Botón no válido.');\nreturn exito({ accion, id_producto: idProducto, id_categoria: null, nombre_categoria: null });"
+        "jsCode": "// Categorías que el bot permite asignar (deben coincidir con los botones de «Responder OK»)\nconst CATEGORIAS = {\n  10: 'Bolsos',\n  3: 'Muñecos y Peluches',\n  11: 'Llaveros',\n  13: 'Flores y decoración',\n  14: 'Navidad',\n};\nconst ID_INICIO = 2;\nconst escaparHtml = (texto) => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\nconst pulsacion = $('Telegram Trigger').first().json.callback_query ?? {};\nconst base = {\n  callback_query_id: pulsacion.id,\n  chat_id: pulsacion.message?.chat?.id,\n  message_id: pulsacion.message?.message_id,\n  texto_original: pulsacion.message?.text ?? '',\n  texto_html: escaparHtml(pulsacion.message?.text ?? ''),\n};\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// Formatos: cat:<producto>:<categoría> · pub:<producto> · dsc:<producto> · lst:<categoría>\nconst coincidencia = /^(cat|pub|dsc|lst):(\\d+)(?::(\\d+))?$/.exec(pulsacion.data ?? '');\nif (!coincidencia) return fallo('Botón no válido.');\nconst [, accion, textoNumero, textoCategoria] = coincidencia;\n\n// lst: el número es una categoría, no un producto\nif (accion === 'lst') {\n  if (textoCategoria !== undefined) return fallo('Botón no válido.');\n  const idCategoria = Number(textoNumero);\n  const nombre = idCategoria === ID_INICIO ? 'Sin categoría (Inicio)' : CATEGORIAS[idCategoria];\n  if (!nombre) return fallo('Esa categoría no está disponible.');\n  return exito({ accion, id_producto: null, id_categoria: idCategoria, nombre_categoria: nombre });\n}\n\nconst idProducto = Number(textoNumero);\n\nif (accion === 'cat') {\n  if (textoCategoria === undefined) return fallo('Botón no válido.');\n  const idCategoria = Number(textoCategoria);\n  if (!(idCategoria in CATEGORIAS)) return fallo('Esa categoría no está disponible.');\n  return exito({ accion, id_producto: idProducto, id_categoria: idCategoria, nombre_categoria: CATEGORIAS[idCategoria] });\n}\n\n// pub y dsc no llevan categoría\nif (textoCategoria !== undefined) return fallo('Botón no válido.');\nreturn exito({ accion, id_producto: idProducto, id_categoria: null, nombre_categoria: null });"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -693,7 +697,7 @@
         "chatId": "={{ $('Validar pulsación').first().json.chat_id }}",
         "messageId": "={{ $('Validar pulsación').first().json.message_id }}",
         "replyMarkup": "inlineKeyboard",
-        "text": "={{ $('Validar pulsación').first().json.texto_original.replace('Elige la categoría:', '📂 Categoría: ' + $('Validar pulsación').first().json.nombre_categoria) }}",
+        "text": "={{ $('Validar pulsación').first().json.texto_html.replace('Elige la categoría:', '📂 Categoría: ' + $('Validar pulsación').first().json.nombre_categoria) }}",
         "inlineKeyboard": {
           "rows": [
             {
@@ -716,7 +720,9 @@
             }
           ]
         },
-        "additionalFields": {}
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
       },
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -726,6 +732,7 @@
       ],
       "id": "76004317-2bc3-4315-bf7e-0e950570f992",
       "name": "Editar mensaje",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -959,8 +966,10 @@
         "operation": "editMessageText",
         "chatId": "={{ $('Validar pulsación').first().json.chat_id }}",
         "messageId": "={{ $('Validar pulsación').first().json.message_id }}",
-        "text": "={{ $('Validar pulsación').first().json.texto_original + '\\n' + ($('Validar pulsación').first().json.accion === 'pub' ? '🟢 Publicado en la tienda' : '🗑️ Descartado (sigue desactivado)') }}",
-        "additionalFields": {}
+        "text": "={{ $('Validar pulsación').first().json.texto_html + '\\n' + ($('Validar pulsación').first().json.accion === 'pub' ? '🟢 Publicado en la tienda' : '🗑️ Descartado (sigue desactivado)') }}",
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
       },
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
@@ -970,6 +979,7 @@
       ],
       "id": "ac90d96c-aed1-4b22-adac-a261dc30a7bb",
       "name": "Editar mensaje final",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -1077,6 +1087,7 @@
         "text": "=❌ {{ $('Validar comando').first().json.error }}",
         "additionalFields": {
           "appendAttribution": false,
+          "parse_mode": "HTML",
           "reply_to_message_id": "={{ $('Validar comando').first().json.message_id }}"
         }
       },
@@ -1687,6 +1698,7 @@
       ],
       "id": "93759624-2a61-4b98-9fe5-b70dc8ce4a13",
       "name": "Editar con listado",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -2266,9 +2278,9 @@
     "templateCredsSetupCompleted": true
   },
   "nodeGroups": [],
-  "versionId": "5b34bb3c-e71a-4ba4-9218-21e1096e52ca",
-  "activeVersionId": "5b34bb3c-e71a-4ba4-9218-21e1096e52ca",
-  "versionCounter": 595,
+  "versionId": "a3a47ff6-c5c4-4900-8e49-e136dd1920a1",
+  "activeVersionId": "a3a47ff6-c5c4-4900-8e49-e136dd1920a1",
+  "versionCounter": 618,
   "triggerCount": 1,
   "sourceWorkflowId": null,
   "tags": [],
@@ -2293,7 +2305,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "v1.6",
-    "description": "listado por categoría (#12)"
+    "name": "v1.6.2",
+    "description": ""
   }
 }
