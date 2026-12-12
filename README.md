@@ -21,5 +21,6 @@ Si solo se hace el paso 2, el botón aparece pero la pulsación se rechaza («Es
 | `/buscar <texto>` | Lista hasta 10 productos cuyo nombre contiene el texto, con su estado y el comando para cambiarlo |
 | `/activar_<id>` | Activa el producto (no si sigue en Inicio) |
 | `/desactivar_<id>` | Desactiva el producto |
+| `/productos` | Botones de categoría → lista de esa categoría (🟢 activo · ⚪ desactivado · 🗑️ descartado) |
 
 Los comandos se pueden tocar directamente en los resultados de `/buscar`. Solo responden a usuarios de la Data table `usuarios_autorizados`.

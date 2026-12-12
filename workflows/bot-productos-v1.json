@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-12T15:35:30.787Z",
+  "updatedAt": "2026-12-12T16:48:51.716Z",
   "createdAt": "2026-12-03T12:13:33.591Z",
   "id": "mQx8bGDwQuqGJWbj",
   "name": "Bot productos v1 (#3)",
@@ -59,7 +59,7 @@
       "type": "n8n-nodes-base.telegramTrigger",
       "typeVersion": 1.5,
       "position": [
-        -688,
+        -720,
         160
       ],
       "id": "5cd86646-e4d1-441b-938a-bca421386a5b",
@@ -508,7 +508,7 @@
                 },
                 "conditions": [
                   {
-                    "leftValue": "={{ !!$('Telegram Trigger').first().json.message && !/^\\/(buscar|activar_|desactivar_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
+                    "leftValue": "={{ !!$('Telegram Trigger').first().json.message && !/^\\/(buscar|productos|activar_|desactivar_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
                     "rightValue": "",
                     "operator": {
                       "type": "boolean",
@@ -559,7 +559,7 @@
                 "conditions": [
                   {
                     "id": "f9bc2677-27fa-4abd-9e6c-762a7e2ac1c3",
-                    "leftValue": "={{ /^\\/(buscar|activar_|desactivar_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
+                    "leftValue": "={{ /^\\/(buscar|productos|activar_|desactivar_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
                     "rightValue": "",
                     "operator": {
                       "type": "boolean",
@@ -588,7 +588,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Categorías que el bot permite asignar (deben coincidir con los botones de «Responder OK»)\nconst CATEGORIAS = {\n  10: 'Bolsos',\n  3: 'Muñecos y Peluches',\n  11: 'Llaveros',\n  13: 'Flores y decoración',\n  14: 'Navidad',\n};\n\nconst pulsacion = $('Telegram Trigger').first().json.callback_query ?? {};\nconst base = {\n  callback_query_id: pulsacion.id,\n  chat_id: pulsacion.message?.chat?.id,\n  message_id: pulsacion.message?.message_id,\n  texto_original: pulsacion.message?.text ?? '',\n};\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// Formatos válidos: cat:<producto>:<categoría> · pub:<producto> · dsc:<producto>\nconst coincidencia = /^(cat|pub|dsc):(\\d+)(?::(\\d+))?$/.exec(pulsacion.data ?? '');\nif (!coincidencia) return fallo('Botón no válido.');\n\nconst [, accion, textoProducto, textoCategoria] = coincidencia;\nconst idProducto = Number(textoProducto);\n\nif (accion === 'cat') {\n  if (textoCategoria === undefined) return fallo('Botón no válido.');\n  const idCategoria = Number(textoCategoria);\n  if (!(idCategoria in CATEGORIAS)) return fallo('Esa categoría no está disponible.');\n  return exito({ accion, id_producto: idProducto, id_categoria: idCategoria, nombre_categoria: CATEGORIAS[idCategoria] });\n}\n\n// pub y dsc no llevan categoría\nif (textoCategoria !== undefined) return fallo('Botón no válido.');\nreturn exito({ accion, id_producto: idProducto, id_categoria: null, nombre_categoria: null });"
+        "jsCode": "// Categorías que el bot permite asignar (deben coincidir con los botones de «Responder OK»)\nconst CATEGORIAS = {\n  10: 'Bolsos',\n  3: 'Muñecos y Peluches',\n  11: 'Llaveros',\n  13: 'Flores y decoración',\n  14: 'Navidad',\n};\nconst ID_INICIO = 2;\n\nconst pulsacion = $('Telegram Trigger').first().json.callback_query ?? {};\nconst base = {\n  callback_query_id: pulsacion.id,\n  chat_id: pulsacion.message?.chat?.id,\n  message_id: pulsacion.message?.message_id,\n  texto_original: pulsacion.message?.text ?? '',\n};\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// Formatos: cat:<producto>:<categoría> · pub:<producto> · dsc:<producto> · lst:<categoría>\nconst coincidencia = /^(cat|pub|dsc|lst):(\\d+)(?::(\\d+))?$/.exec(pulsacion.data ?? '');\nif (!coincidencia) return fallo('Botón no válido.');\nconst [, accion, textoNumero, textoCategoria] = coincidencia;\n\n// lst: el número es una categoría, no un producto\nif (accion === 'lst') {\n  if (textoCategoria !== undefined) return fallo('Botón no válido.');\n  const idCategoria = Number(textoNumero);\n  const nombre = idCategoria === ID_INICIO ? 'Sin categoría (Inicio)' : CATEGORIAS[idCategoria];\n  if (!nombre) return fallo('Esa categoría no está disponible.');\n  return exito({ accion, id_producto: null, id_categoria: idCategoria, nombre_categoria: nombre });\n}\n\nconst idProducto = Number(textoNumero);\n\nif (accion === 'cat') {\n  if (textoCategoria === undefined) return fallo('Botón no válido.');\n  const idCategoria = Number(textoCategoria);\n  if (!(idCategoria in CATEGORIAS)) return fallo('Esa categoría no está disponible.');\n  return exito({ accion, id_producto: idProducto, id_categoria: idCategoria, nombre_categoria: CATEGORIAS[idCategoria] });\n}\n\n// pub y dsc no llevan categoría\nif (textoCategoria !== undefined) return fallo('Botón no válido.');\nreturn exito({ accion, id_producto: idProducto, id_categoria: null, nombre_categoria: null });"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -650,7 +650,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        832,
+        1040,
         352
       ],
       "id": "6cf5e309-36eb-4a48-87ad-6ace5925565a",
@@ -673,7 +673,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2368,
+        2576,
         320
       ],
       "id": "816a175b-4cad-4a96-97e3-03d75e1281b7",
@@ -721,7 +721,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2816,
+        3024,
         304
       ],
       "id": "76004317-2bc3-4315-bf7e-0e950570f992",
@@ -746,8 +746,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        288,
-        528
+        512,
+        448
       ],
       "id": "f985ed05-76e8-4e8d-a2e3-785f18c34bda",
       "name": "Avisar pulsación no válida",
@@ -765,7 +765,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
+        1248,
         352
       ],
       "id": "58108a75-b28e-4652-800d-13d8e64eb481",
@@ -799,7 +799,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1248,
+        1456,
         352
       ],
       "id": "42b149b9-1d91-4dff-a3f9-993f935c4e37",
@@ -827,7 +827,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1696,
+        1904,
         336
       ],
       "id": "0d0de356-eb3c-42bd-99f7-ef29fe7cc465",
@@ -866,7 +866,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1920,
+        2128,
         336
       ],
       "id": "8fc3672e-0542-4ed4-9fa4-c3366d94c177",
@@ -884,7 +884,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2544,
+        2752,
         624
       ],
       "id": "b84b4b12-b344-4ff7-9ca3-3e816ab02640",
@@ -908,7 +908,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1696,
+        1904,
         544
       ],
       "id": "c00a3d94-404c-4e2e-ab48-38b3b87b4744",
@@ -948,7 +948,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        2576,
+        2784,
         320
       ],
       "id": "59f41445-1988-4765-9942-84242d3a953a",
@@ -965,7 +965,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2816,
+        3024,
         512
       ],
       "id": "ac90d96c-aed1-4b22-adac-a261dc30a7bb",
@@ -985,8 +985,8 @@
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        3248,
-        496
+        3568,
+        304
       ],
       "id": "f5fbe180-a99b-4353-8d39-de573c90d22f",
       "name": "Error al editar mensaje"
@@ -1018,15 +1018,15 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        3040,
-        400
+        3360,
+        208
       ],
       "id": "d50b71a2-200d-4101-982e-bf5c91022f43",
       "name": "¿Error ignorable?"
     },
     {
       "parameters": {
-        "jsCode": "// Comandos: /buscar <texto> · /activar_<id> · /desactivar_<id>\nconst msg = $('Telegram Trigger').first().json.message ?? {};\nconst texto = (msg.text ?? '').trim();\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// /buscar <texto>   (el @nombre_del_bot opcional es por si algún día se usa en un grupo)\nconst busqueda = /^\\/buscar(?:@\\w+)?(?:\\s+([\\s\\S]*))?$/.exec(texto);\nif (busqueda) {\n  const termino = (busqueda[1] ?? '').trim().replace(/\\s+/g, ' ');\n  if (termino.length < 3 || termino.length > 40) {\n    return fallo('Escribe entre 3 y 40 caracteres. Ejemplo: /buscar capibara');\n  }\n  // Solo letras (con tildes y ñ), números y espacios: el término irá dentro de una URL de PrestaShop\n  if (!/^[\\p{L}\\p{N} ]+$/u.test(termino)) {\n    return fallo('Busca solo con letras, números y espacios.');\n  }\n  return exito({ accion: 'buscar', termino });\n}\n\n// /activar_<id> · /desactivar_<id>\nconst cambio = /^\\/(activar|desactivar)_(\\d+)(?:@\\w+)?$/.exec(texto);\nif (cambio) {\n  return exito({ accion: cambio[1] === 'activar' ? 'on' : 'off', id_producto: Number(cambio[2]) });\n}\n\nreturn fallo('Comando no reconocido. Usa /buscar seguido de lo que quieras encontrar.');"
+        "jsCode": "// Comandos: /buscar <texto> · /activar_<id> · /desactivar_<id>\nconst msg = $('Telegram Trigger').first().json.message ?? {};\nconst texto = (msg.text ?? '').trim();\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// /buscar <texto>   (el @nombre_del_bot opcional es por si algún día se usa en un grupo)\nconst busqueda = /^\\/buscar(?:@\\w+)?(?:\\s+([\\s\\S]*))?$/.exec(texto);\nif (busqueda) {\n  const termino = (busqueda[1] ?? '').trim().replace(/\\s+/g, ' ');\n  if (termino.length < 3 || termino.length > 40) {\n    return fallo('Escribe entre 3 y 40 caracteres. Ejemplo: /buscar capibara');\n  }\n  // Solo letras (con tildes y ñ), números y espacios: el término irá dentro de una URL de PrestaShop\n  if (!/^[\\p{L}\\p{N} ]+$/u.test(termino)) {\n    return fallo('Busca solo con letras, números y espacios.');\n  }\n  return exito({ accion: 'buscar', termino });\n}\n\n// /activar_<id> · /desactivar_<id>\nconst cambio = /^\\/(activar|desactivar)_(\\d+)(?:@\\w+)?$/.exec(texto);\nif (cambio) {\n  return exito({ accion: cambio[1] === 'activar' ? 'on' : 'off', id_producto: Number(cambio[2]) });\n}\n\n// /productos\nif (/^\\/productos(?:@\\w+)?$/.test(texto)) {\n  return exito({ accion: 'productos' });\n}\n\nreturn fallo('Comando no reconocido. Usa /buscar seguido de lo que quieras encontrar.');"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1123,8 +1123,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        320,
-        736
+        928,
+        928
       ],
       "id": "4e36f93c-92fc-4a3d-aba0-942ad303100f",
       "name": "¿Es búsqueda?"
@@ -1176,8 +1176,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        816,
-        784
+        1312,
+        912
       ],
       "id": "33a16dd4-0a60-4302-8ca7-37003b50cbd4",
       "name": "Buscar productos",
@@ -1195,8 +1195,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1024,
-        784
+        1520,
+        912
       ],
       "id": "86ebc15d-b859-4821-b9c1-1c95a9e64651",
       "name": "Formatear resultados"
@@ -1214,8 +1214,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1232,
-        784
+        1728,
+        912
       ],
       "id": "4b3ebc0f-950f-4dda-bb31-8b96072d0c3f",
       "name": "Responder búsqueda",
@@ -1254,7 +1254,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1424,
+        1632,
         560
       ],
       "id": "08526310-6b23-4781-9dcd-e96089ac6215",
@@ -1288,7 +1288,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        2112,
+        2320,
         624
       ],
       "id": "d1319fe5-e2a9-4b9e-8085-c8b121bf949f",
@@ -1322,7 +1322,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        2144,
+        2352,
         336
       ],
       "id": "d9dd2d0e-8ed3-4aed-9aed-52aceed78566",
@@ -1341,7 +1341,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        2928,
+        3136,
         1152
       ],
       "id": "0c7ba86c-4dac-451f-97e3-8f975bf78f48",
@@ -1360,11 +1360,340 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2720,
+        2928,
         1152
       ],
       "id": "d0882489-2976-41e7-913d-002b6ef497ae",
       "name": "Texto respuesta comando"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "eb0b3125-0525-4f8c-8a6a-cab64f227457",
+              "leftValue": "={{ $json.accion }}",
+              "rightValue": "productos",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        288,
+        784
+      ],
+      "id": "64231de1-c3d7-4759-afcb-e94ff67e1f68",
+      "name": "¿Es /productos?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Validar comando').first().json.chat_id }}",
+        "text": "📦 ¿Qué categoría quieres ver?",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Bolsos",
+                    "additionalFields": {
+                      "callback_data": "lst:10"
+                    }
+                  },
+                  {
+                    "text": "Muñecos y Peluches",
+                    "additionalFields": {
+                      "callback_data": "lst:3"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Llaveros",
+                    "additionalFields": {
+                      "callback_data": "lst:11"
+                    }
+                  },
+                  {
+                    "text": "Flores y decoración",
+                    "additionalFields": {
+                      "callback_data": "lst:13"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Navidad",
+                    "additionalFields": {
+                      "callback_data": "lst:14"
+                    }
+                  },
+                  {
+                    "text": "📥 Sin categoría",
+                    "additionalFields": {
+                      "callback_data": "lst:2"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": "={{ $('Validar comando').first().json.message_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        656
+      ],
+      "id": "f568da15-1ebb-41b7-8858-e436a0dfbffb",
+      "name": "Responder menú categorías",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e49eb089-ac16-40d5-9528-3bdb8b5350f1",
+              "leftValue": "={{ $json.accion }}",
+              "rightValue": "lst",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        288,
+        352
+      ],
+      "id": "6394c354-88ab-4c85-956f-8f86d18747a2",
+      "name": "¿Es listado?"
+    },
+    {
+      "parameters": {
+        "url": "=http://prestashop.local/api/products",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "display",
+              "value": "[id,name,active]"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            },
+            {
+              "name": "filter[id_category_default]",
+              "value": "=[{{ $json.id_categoria }}]"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Output-Format",
+              "value": "JSON"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        624,
+        208
+      ],
+      "id": "2e84c840-2859-4a33-b46b-4ea1f59cf1bd",
+      "name": "Listar categoría",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "gqOsiw2ic3QwXNEV",
+          "name": "PrestaShop WS - bot Telegram v1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lista los productos de una categoría (#12)\nconst MAX_CARACTERES = 3800; // margen bajo el límite de 4096 de Telegram\nconst PREFIJO_DESCARTADO = '[DESCARTADO] ';\nconst { nombre_categoria: nombreCategoria } = $('Validar pulsación').first().json;\nconst escaparHtml = (texto) => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst responder = (texto) => [{ json: { texto } }];\nconst titulo = `📦 <b>${escaparHtml(nombreCategoria)}</b>`;\n\nconst respuesta = $input.first().json;\nif (respuesta.statusCode !== 200) {\n  return responder(`${titulo}\\n❌ No se pudo leer la tienda (código ${respuesta.statusCode}). Avisa a Gerson.`);\n}\nlet cuerpo = respuesta.body ?? respuesta.data ?? {};\nif (typeof cuerpo === 'string') {\n  try { cuerpo = JSON.parse(cuerpo); } catch { cuerpo = {}; }\n}\nconst productos = Array.isArray(cuerpo.products) ? cuerpo.products : [];\nif (productos.length === 0) return responder(`${titulo}\\nNo hay productos en esta categoría.`);\n\nconst lineas = productos\n  .map((producto) => {\n    const nombre = typeof producto.name === 'string' ? producto.name : (producto.name?.[0]?.value ?? '');\n    return {\n      id: producto.id,\n      nombre,\n      activo: String(producto.active) === '1',\n      descartado: nombre.startsWith(PREFIJO_DESCARTADO),\n    };\n  })\n  // Primero los normales y al final los descartados; dentro, por nombre (con tildes)\n  .sort((a, b) => a.descartado - b.descartado || a.nombre.localeCompare(b.nombre, 'es'))\n  .map(({ id, nombre, activo, descartado }) => {\n    if (descartado) return `🗑️ ${id} · ${escaparHtml(nombre)}`;\n    return activo\n      ? `🟢 ${id} · ${escaparHtml(nombre)} → /desactivar_${id}`\n      : `⚪ ${id} · ${escaparHtml(nombre)} → /activar_${id}`;\n  });\n\n// Cortar antes del límite de Telegram y avisar de lo que falta\nlet texto = `${titulo} (${productos.length})`;\nlet mostradas = 0;\nfor (const linea of lineas) {\n  if (texto.length + linea.length + 1 > MAX_CARACTERES) break;\n  texto += `\\n${linea}`;\n  mostradas++;\n}\nif (mostradas < lineas.length) {\n  texto += `\\n… y ${lineas.length - mostradas} más. Usa /buscar para afinar.`;\n}\nreturn responder(texto);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        208
+      ],
+      "id": "8ec0cd77-2ba1-4107-ba0d-a38a81f78322",
+      "name": "Formatear listado"
+    },
+    {
+      "parameters": {
+        "resource": "callback",
+        "queryId": "={{ $('Validar pulsación').first().json.callback_query_id }}",
+        "additionalFields": {
+          "text": "={{ $('Validar pulsación').first().json.nombre_categoria }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1072,
+        192
+      ],
+      "id": "4cebfcdd-25d4-4de8-9fc0-1eb5a79cc7fb",
+      "name": "Confirmar listado",
+      "executeOnce": false,
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('Validar pulsación').first().json.chat_id }}",
+        "messageId": "={{ $('Validar pulsación').first().json.message_id }}",
+        "replyMarkup": "inlineKeyboard",
+        "text": "={{ $('Formatear listado').first().json.texto }}",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Bolsos",
+                    "additionalFields": {
+                      "callback_data": "lst:10"
+                    }
+                  },
+                  {
+                    "text": "Muñecos y Peluches",
+                    "additionalFields": {
+                      "callback_data": "lst:3"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Llaveros",
+                    "additionalFields": {
+                      "callback_data": "lst:11"
+                    }
+                  },
+                  {
+                    "text": "Flores y decoración",
+                    "additionalFields": {
+                      "callback_data": "lst:13"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "Navidad",
+                    "additionalFields": {
+                      "callback_data": "lst:14"
+                    }
+                  },
+                  {
+                    "text": "📥 Sin categoría",
+                    "additionalFields": {
+                      "callback_data": "lst:2"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        192
+      ],
+      "id": "93759624-2a61-4b98-9fe5-b70dc8ce4a13",
+      "name": "Editar con listado",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      },
+      "onError": "continueErrorOutput"
     }
   ],
   "connections": {
@@ -1555,7 +1884,7 @@
       "main": [
         [
           {
-            "node": "Leer producto",
+            "node": "¿Es listado?",
             "type": "main",
             "index": 0
           }
@@ -1718,7 +2047,7 @@
       "main": [
         [
           {
-            "node": "¿Es búsqueda?",
+            "node": "¿Es /productos?",
             "type": "main",
             "index": 0
           }
@@ -1841,6 +2170,87 @@
           }
         ]
       ]
+    },
+    "¿Es /productos?": {
+      "main": [
+        [
+          {
+            "node": "Responder menú categorías",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "¿Es búsqueda?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es listado?": {
+      "main": [
+        [
+          {
+            "node": "Listar categoría",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer producto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Listar categoría": {
+      "main": [
+        [
+          {
+            "node": "Formatear listado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear listado": {
+      "main": [
+        [
+          {
+            "node": "Confirmar listado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmar listado": {
+      "main": [
+        [
+          {
+            "node": "Editar con listado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Editar con listado": {
+      "main": [
+        [],
+        [
+          {
+            "node": "¿Error ignorable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -1856,9 +2266,9 @@
     "templateCredsSetupCompleted": true
   },
   "nodeGroups": [],
-  "versionId": "c59ab98b-0b4a-4fcb-a316-b957502b6f97",
-  "activeVersionId": "c59ab98b-0b4a-4fcb-a316-b957502b6f97",
-  "versionCounter": 480,
+  "versionId": "5b34bb3c-e71a-4ba4-9218-21e1096e52ca",
+  "activeVersionId": "5b34bb3c-e71a-4ba4-9218-21e1096e52ca",
+  "versionCounter": 595,
   "triggerCount": 1,
   "sourceWorkflowId": null,
   "tags": [],
@@ -1883,7 +2293,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "v1.5",
-    "description": "dev.4"
+    "name": "v1.6",
+    "description": "listado por categoría (#12)"
   }
 }
