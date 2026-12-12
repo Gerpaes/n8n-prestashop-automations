@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-11T15:27:30.067Z",
+  "updatedAt": "2026-12-12T15:35:30.787Z",
   "createdAt": "2026-12-03T12:13:33.591Z",
   "id": "mQx8bGDwQuqGJWbj",
   "name": "Bot productos v1 (#3)",
@@ -155,7 +155,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        128,
+        96,
         -176
       ],
       "id": "28744a62-078d-42a4-b5f3-98fd65361436",
@@ -508,11 +508,11 @@
                 },
                 "conditions": [
                   {
-                    "leftValue": "={{ $('Telegram Trigger').first().json.message }}",
+                    "leftValue": "={{ !!$('Telegram Trigger').first().json.message && !/^\\/(buscar|activar_|desactivar_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
                     "rightValue": "",
                     "operator": {
-                      "type": "object",
-                      "operation": "exists",
+                      "type": "boolean",
+                      "operation": "true",
                       "singleValue": true
                     },
                     "id": "8a8c8a71-2ec2-43c3-8273-03b6d0b9e8c0"
@@ -547,6 +547,31 @@
               },
               "renameOutput": true,
               "outputKey": "Botón"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "f9bc2677-27fa-4abd-9e6c-762a7e2ac1c3",
+                    "leftValue": "={{ /^\\/(buscar|activar_|desactivar_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Comando"
             }
           ]
         },
@@ -568,7 +593,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -128,
+        -144,
         352
       ],
       "id": "195ba75e-6305-49b5-bdc0-76435eade492",
@@ -625,8 +650,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        384,
-        336
+        832,
+        352
       ],
       "id": "6cf5e309-36eb-4a48-87ad-6ace5925565a",
       "name": "Leer producto",
@@ -648,8 +673,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1504,
-        304
+        2368,
+        320
       ],
       "id": "816a175b-4cad-4a96-97e3-03d75e1281b7",
       "name": "Confirmar pulsación",
@@ -696,8 +721,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1952,
-        288
+        2816,
+        304
       ],
       "id": "76004317-2bc3-4315-bf7e-0e950570f992",
       "name": "Editar mensaje",
@@ -721,7 +746,7 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        384,
+        288,
         528
       ],
       "id": "f985ed05-76e8-4e8d-a2e3-785f18c34bda",
@@ -735,13 +760,13 @@
     },
     {
       "parameters": {
-        "jsCode": "// Prepara el PUT del producto según la acción de la pulsación (#7 categoría, #8 publicar/descartar)\nconst ID_INICIO = 2;\nconst PREFIJO_DESCARTADO = '[DESCARTADO] ';\n\nconst { accion, id_categoria: idCategoria } = $('Validar pulsación').first().json;\nlet xml = $input.first().json.data;\nconst fallo = (error) => [{ json: { ok: false, error, xml: null } }];\n\nconst categoriaActual = Number(\n  /<id_category_default[^>]*><!\\[CDATA\\[(\\d+)\\]\\]>/.exec(xml)?.[1],\n);\nconst cambiarActivo = (valor) =>\n  xml.replace(/(<active><!\\[CDATA\\[)\\d(\\]\\]>)/, (_, antes, despues) => antes + valor + despues);\n\nif (accion === 'cat') {\n  xml = xml.replace(\n    /(<id_category_default[^>]*><!\\[CDATA\\[)\\d+(\\]\\]>)/,\n    (_, antes, despues) => antes + idCategoria + despues,\n  );\n  xml = xml.replace(\n    /<categories([^>]*)>[\\s\\S]*?<\\/categories>/,\n    (_, atributos) => `<categories${atributos}><category><id><![CDATA[${idCategoria}]]></id></category></categories>`,\n  );\n} else if (accion === 'pub') {\n  // No nos fiamos de que el botón solo salga tras elegir categoría\n  if (categoriaActual === ID_INICIO) return fallo('Elige una categoría antes de publicar.');\n  xml = cambiarActivo(1);\n} else if (accion === 'dsc') {\n  xml = cambiarActivo(0);\n  // Prefijo en el nombre (solo si no lo tiene ya)\n  xml = xml.replace(\n    /(<name>\\s*<language[^>]*><!\\[CDATA\\[)(?!\\[DESCARTADO\\] )/,\n    (_, antes) => antes + PREFIJO_DESCARTADO,\n  );\n} else {\n  return fallo('Acción desconocida.');\n}\n\n// Campos de solo lectura o que no queremos pisar (ver #7)\nxml = xml.replace(\n  /\\s*<(new|manufacturer_name|position_in_category|quantity)(\\s[^>]*)?(\\/>|>[\\s\\S]*?<\\/\\1>)/g,\n  '',\n);\n\nreturn [{ json: { ok: true, error: null, xml } }];"
+        "jsCode": "// Prepara el PUT del producto según la acción (#7 cat · #8 pub/dsc · #9 on/off)\nconst ID_INICIO = 2;\nconst PREFIJO_DESCARTADO = '[DESCARTADO] ';\n\n// ¿Viene de un botón (Validar pulsación) o de un comando (Validar comando)?\nconst origen = $('Validar comando').isExecuted ? 'comando' : 'boton';\nconst datos = origen === 'comando' ? $('Validar comando').first().json : $('Validar pulsación').first().json;\nconst { accion, id_producto: idProducto, id_categoria: idCategoria } = datos;\n\nconst lectura = $input.first().json;\nconst comun = { origen, accion, id_producto: idProducto };\nconst fallo = (error) => [{ json: { ...comun, ok: false, error, xml: null, nombre: null } }];\n\nif (lectura.statusCode !== 200) return fallo(`No existe el producto ${idProducto}.`);\nlet xml = lectura.data;\n\nconst categoriaActual = Number(/<id_category_default[^>]*><!\\[CDATA\\[(\\d+)\\]\\]>/.exec(xml)?.[1]);\nconst nombre = /<name>\\s*<language[^>]*><!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/.exec(xml)?.[1] ?? '';\nconst cambiarActivo = (valor) =>\n  xml.replace(/(<active><!\\[CDATA\\[)\\d(\\]\\]>)/, (_, antes, despues) => antes + valor + despues);\n\nif (accion === 'cat') {\n  xml = xml.replace(\n    /(<id_category_default[^>]*><!\\[CDATA\\[)\\d+(\\]\\]>)/,\n    (_, antes, despues) => antes + idCategoria + despues,\n  );\n  xml = xml.replace(\n    /<categories([^>]*)>[\\s\\S]*?<\\/categories>/,\n    (_, atributos) => `<categories${atributos}><category><id><![CDATA[${idCategoria}]]></id></category></categories>`,\n  );\n} else if (accion === 'pub' || accion === 'on') {\n  // Activar ES publicar: misma regla, comprobada en el servidor\n  if (categoriaActual === ID_INICIO) {\n    return fallo(accion === 'on'\n      ? `El producto ${idProducto} está en Inicio: ponle una categoría antes de activarlo.`\n      : 'Elige una categoría antes de publicar.');\n  }\n  xml = cambiarActivo(1);\n} else if (accion === 'dsc') {\n  xml = cambiarActivo(0);\n  xml = xml.replace(\n    /(<name>\\s*<language[^>]*><!\\[CDATA\\[)(?!\\[DESCARTADO\\] )/,\n    (_, antes) => antes + PREFIJO_DESCARTADO,\n  );\n} else if (accion === 'off') {\n  xml = cambiarActivo(0);\n} else {\n  return fallo('Acción desconocida.');\n}\n\n// Campos de solo lectura o que no queremos pisar (ver #7)\nxml = xml.replace(\n  /\\s*<(new|manufacturer_name|position_in_category|quantity)(\\s[^>]*)?(\\/>|>[\\s\\S]*?<\\/\\1>)/g,\n  '',\n);\n\nreturn [{ json: { ...comun, ok: true, error: null, xml, nombre } }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        592,
-        336
+        1040,
+        352
       ],
       "id": "58108a75-b28e-4652-800d-13d8e64eb481",
       "name": "Preparar XML"
@@ -774,8 +799,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        800,
-        336
+        1248,
+        352
       ],
       "id": "42b149b9-1d91-4dff-a3f9-993f935c4e37",
       "name": "¿XML preparado?"
@@ -783,7 +808,7 @@
     {
       "parameters": {
         "method": "PUT",
-        "url": "=http://prestashop.local/api/products/{{ $('Validar pulsación').first().json.id_producto }}",
+        "url": "=http://prestashop.local/api/products/{{ $json.id_producto }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpBasicAuth",
         "sendBody": true,
@@ -802,8 +827,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1040,
-        320
+        1696,
+        336
       ],
       "id": "0d0de356-eb3c-42bd-99f7-ef29fe7cc465",
       "name": "Guardar producto",
@@ -841,8 +866,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1264,
-        320
+        1920,
+        336
       ],
       "id": "8fc3672e-0542-4ed4-9fa4-c3366d94c177",
       "name": "¿Producto guardado?"
@@ -859,8 +884,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1504,
-        528
+        2544,
+        624
       ],
       "id": "b84b4b12-b344-4ff7-9ca3-3e816ab02640",
       "name": "Avisar error guardado",
@@ -883,8 +908,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1024,
-        528
+        1696,
+        544
       ],
       "id": "c00a3d94-404c-4e2e-ab48-38b3b87b4744",
       "name": "Avisar no se puede guardar",
@@ -923,8 +948,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        1712,
-        304
+        2576,
+        320
       ],
       "id": "59f41445-1988-4765-9942-84242d3a953a",
       "name": "¿Era categoría?"
@@ -940,8 +965,8 @@
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1952,
-        496
+        2816,
+        512
       ],
       "id": "ac90d96c-aed1-4b22-adac-a261dc30a7bb",
       "name": "Editar mensaje final",
@@ -960,8 +985,8 @@
       "type": "n8n-nodes-base.stopAndError",
       "typeVersion": 1,
       "position": [
-        2384,
-        480
+        3248,
+        496
       ],
       "id": "f5fbe180-a99b-4353-8d39-de573c90d22f",
       "name": "Error al editar mensaje"
@@ -993,11 +1018,353 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        2176,
-        384
+        3040,
+        400
       ],
       "id": "d50b71a2-200d-4101-982e-bf5c91022f43",
       "name": "¿Error ignorable?"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Comandos: /buscar <texto> · /activar_<id> · /desactivar_<id>\nconst msg = $('Telegram Trigger').first().json.message ?? {};\nconst texto = (msg.text ?? '').trim();\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// /buscar <texto>   (el @nombre_del_bot opcional es por si algún día se usa en un grupo)\nconst busqueda = /^\\/buscar(?:@\\w+)?(?:\\s+([\\s\\S]*))?$/.exec(texto);\nif (busqueda) {\n  const termino = (busqueda[1] ?? '').trim().replace(/\\s+/g, ' ');\n  if (termino.length < 3 || termino.length > 40) {\n    return fallo('Escribe entre 3 y 40 caracteres. Ejemplo: /buscar capibara');\n  }\n  // Solo letras (con tildes y ñ), números y espacios: el término irá dentro de una URL de PrestaShop\n  if (!/^[\\p{L}\\p{N} ]+$/u.test(termino)) {\n    return fallo('Busca solo con letras, números y espacios.');\n  }\n  return exito({ accion: 'buscar', termino });\n}\n\n// /activar_<id> · /desactivar_<id>\nconst cambio = /^\\/(activar|desactivar)_(\\d+)(?:@\\w+)?$/.exec(texto);\nif (cambio) {\n  return exito({ accion: cambio[1] === 'activar' ? 'on' : 'off', id_producto: Number(cambio[2]) });\n}\n\nreturn fallo('Comando no reconocido. Usa /buscar seguido de lo que quieras encontrar.');"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        784
+      ],
+      "id": "312f8a2f-1ca4-4271-ad13-3cc6d1125760",
+      "name": "Validar comando"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "08096474-1ab8-4781-8440-db82e8df75cc",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        80,
+        784
+      ],
+      "id": "676332ff-918b-44a5-85b3-f77ac82cdce8",
+      "name": "¿Comando válido?"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Validar comando').first().json.chat_id }}",
+        "text": "=❌ {{ $('Validar comando').first().json.error }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": "={{ $('Validar comando').first().json.message_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        320,
+        1008
+      ],
+      "id": "95f48192-54e8-4079-9de2-45367ae0d898",
+      "name": "Responder error comando",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a38ef036-6129-45de-b788-f67657894f99",
+              "leftValue": "={{ $json.accion }}",
+              "rightValue": "buscar",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        320,
+        736
+      ],
+      "id": "4e36f93c-92fc-4a3d-aba0-942ad303100f",
+      "name": "¿Es búsqueda?"
+    },
+    {
+      "parameters": {
+        "url": "=http://prestashop.local/api/products",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "display",
+              "value": "[id,name,active]"
+            },
+            {
+              "name": "filter[name]",
+              "value": "=%[{{ $json.termino }}]%"
+            },
+            {
+              "name": "limit",
+              "value": "10"
+            },
+            {
+              "name": "sort",
+              "value": "[id_DESC]"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Output-Format",
+              "value": "JSON"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        816,
+        784
+      ],
+      "id": "33a16dd4-0a60-4302-8ca7-37003b50cbd4",
+      "name": "Buscar productos",
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "gqOsiw2ic3QwXNEV",
+          "name": "PrestaShop WS - bot Telegram v1"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Convierte la respuesta de PrestaShop en un mensaje con comandos pulsables\nconst { termino, chat_id, message_id } = $('Validar comando').first().json;\n// Parse Mode HTML: escapar lo que viene de fuera (nombres de producto, término buscado)\nconst escaparHtml = (texto) => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst terminoSeguro = escaparHtml(termino);\n\nconst respuesta = $input.first().json;\nconst responder = (texto) => [{ json: { chat_id, message_id, texto } }];\n\nif (respuesta.statusCode !== 200) {\n  return responder(`❌ No se pudo buscar en la tienda (código ${respuesta.statusCode}). Avisa a Gerson.`);\n}\n\n// Según cómo n8n interprete la respuesta, el JSON llega en body o en data (a veces como texto)\nlet cuerpo = respuesta.body ?? respuesta.data ?? {};\nif (typeof cuerpo === 'string') {\n  try { cuerpo = JSON.parse(cuerpo); } catch { cuerpo = {}; }\n}\n\n// PrestaShop devuelve [] (no { products: [] }) cuando no hay resultados\nconst productos = Array.isArray(cuerpo.products) ? cuerpo.products : [];\nif (productos.length === 0) {\n  return responder(`🔍 No hay productos que contengan «${terminoSeguro}».`);\n}\n\nconst lineas = productos.map((producto) => {\n  const activo = String(producto.active) === '1';\n  const nombre = typeof producto.name === 'string' ? producto.name : (producto.name?.[0]?.value ?? '');\n  const comando = activo ? `/desactivar_${producto.id}` : `/activar_${producto.id}`;\n  return `${activo ? '🟢' : '⚪'} ${producto.id} · ${escaparHtml(nombre)} → ${comando}`;\n});\nconst aviso = productos.length === 10 ? '\\n\\n(Solo se muestran 10. Afina la búsqueda si no está el que buscas.)' : '';\n\nreturn responder(`🔍 Resultados para «${terminoSeguro}»:\\n${lineas.join('\\n')}${aviso}`);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        784
+      ],
+      "id": "86ebc15d-b859-4821-b9c1-1c95a9e64651",
+      "name": "Formatear resultados"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "reply_to_message_id": "={{ $json.message_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1232,
+        784
+      ],
+      "id": "4b3ebc0f-950f-4dda-bb31-8b96072d0c3f",
+      "name": "Responder búsqueda",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c8b286cd-152c-4f88-9e01-0d9302732e0b",
+              "leftValue": "={{ $json.origen }}",
+              "rightValue": "boton",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1424,
+        560
+      ],
+      "id": "08526310-6b23-4781-9dcd-e96089ac6215",
+      "name": "¿Botón? (XML)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bb2d38ba-6b87-423e-964b-c505578c3d4c",
+              "leftValue": "={{ $('Preparar XML').first().json.origen }}",
+              "rightValue": "boton",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2112,
+        624
+      ],
+      "id": "d1319fe5-e2a9-4b9e-8085-c8b121bf949f",
+      "name": "¿Botón? (error)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "743f8f6e-bc3d-4145-b0b9-942c0f2ce664",
+              "leftValue": "={{ $('Preparar XML').first().json.origen }}",
+              "rightValue": "boton",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2144,
+        336
+      ],
+      "id": "d9dd2d0e-8ed3-4aed-9aed-52aceed78566",
+      "name": "¿Botón? (OK)"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML",
+          "reply_to_message_id": "={{ $json.message_id }}"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2928,
+        1152
+      ],
+      "id": "0c7ba86c-4dac-451f-97e3-8f975bf78f48",
+      "name": "Responder comando",
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Respuesta a /activar_<id> y /desactivar_<id>\nconst preparado = $('Preparar XML').first().json;\nconst { chat_id, message_id } = $('Validar comando').first().json;\nconst escaparHtml = (texto) => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst responder = (texto) => [{ json: { chat_id, message_id, texto } }];\nconst id = preparado.id_producto;\n\nif (!preparado.ok) return responder(`❌ ${escaparHtml(preparado.error)}`);\n\nconst estado = $('Guardar producto').first().json.statusCode;\nif (estado !== 200) {\n  return responder(`❌ No se pudo guardar el producto ${id} (código ${estado}). Avisa a Gerson.`);\n}\n\nconst nombre = escaparHtml(preparado.nombre);\nreturn responder(preparado.accion === 'on'\n  ? `🟢 Activado: ${id} · ${nombre}\\nPara desactivarlo: /desactivar_${id}`\n  : `⚪ Desactivado: ${id} · ${nombre}\\nPara volver a activarlo: /activar_${id}`);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        1152
+      ],
+      "id": "d0882489-2976-41e7-913d-002b6ef497ae",
+      "name": "Texto respuesta comando"
     }
   ],
   "connections": {
@@ -1163,6 +1530,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Validar comando",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -1239,7 +1613,7 @@
         ],
         [
           {
-            "node": "Avisar no se puede guardar",
+            "node": "¿Botón? (XML)",
             "type": "main",
             "index": 0
           }
@@ -1261,14 +1635,14 @@
       "main": [
         [
           {
-            "node": "Confirmar pulsación",
+            "node": "¿Botón? (OK)",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Avisar error guardado",
+            "node": "¿Botón? (error)",
             "type": "main",
             "index": 0
           }
@@ -1328,6 +1702,145 @@
           }
         ]
       ]
+    },
+    "Validar comando": {
+      "main": [
+        [
+          {
+            "node": "¿Comando válido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Comando válido?": {
+      "main": [
+        [
+          {
+            "node": "¿Es búsqueda?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responder error comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Es búsqueda?": {
+      "main": [
+        [
+          {
+            "node": "Buscar productos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer producto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar productos": {
+      "main": [
+        [
+          {
+            "node": "Formatear resultados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatear resultados": {
+      "main": [
+        [
+          {
+            "node": "Responder búsqueda",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Botón? (XML)": {
+      "main": [
+        [
+          {
+            "node": "Avisar no se puede guardar",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Texto respuesta comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Botón? (error)": {
+      "main": [
+        [
+          {
+            "node": "Avisar error guardado",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Texto respuesta comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Botón? (OK)": {
+      "main": [
+        [
+          {
+            "node": "Confirmar pulsación",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Texto respuesta comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Responder error comando": {
+      "main": [
+        []
+      ]
+    },
+    "Texto respuesta comando": {
+      "main": [
+        [
+          {
+            "node": "Responder comando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -1343,9 +1856,9 @@
     "templateCredsSetupCompleted": true
   },
   "nodeGroups": [],
-  "versionId": "99f6f65e-e450-4c05-b33f-d40ff6fd4a68",
-  "activeVersionId": "99f6f65e-e450-4c05-b33f-d40ff6fd4a68",
-  "versionCounter": 352,
+  "versionId": "c59ab98b-0b4a-4fcb-a316-b957502b6f97",
+  "activeVersionId": "c59ab98b-0b4a-4fcb-a316-b957502b6f97",
+  "versionCounter": 480,
   "triggerCount": 1,
   "sourceWorkflowId": null,
   "tags": [],
@@ -1370,7 +1883,7 @@
     }
   ],
   "versionMetadata": {
-    "name": "v1.4.3",
-    "description": "corrige filtro de errores al editar"
+    "name": "v1.5",
+    "description": "dev.4"
   }
 }

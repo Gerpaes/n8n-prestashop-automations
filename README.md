@@ -12,3 +12,14 @@ Los botones de categoría son fijos (ver #7: el nodo Telegram de n8n no admite t
 5. Exportar el workflow al repo (sin `pinData` ni `webhookId`).
 
 Si solo se hace el paso 2, el botón aparece pero la pulsación se rechaza («Esa categoría no está disponible»).
+
+## Comandos del bot
+
+| Comando | Qué hace |
+|---|---|
+| Foto + pie (título / precio / cantidad) | Crea el producto desactivado y ofrece categorías → Publicar / Descartar |
+| `/buscar <texto>` | Lista hasta 10 productos cuyo nombre contiene el texto, con su estado y el comando para cambiarlo |
+| `/activar_<id>` | Activa el producto (no si sigue en Inicio) |
+| `/desactivar_<id>` | Desactiva el producto |
+
+Los comandos se pueden tocar directamente en los resultados de `/buscar`. Solo responden a usuarios de la Data table `usuarios_autorizados`.
