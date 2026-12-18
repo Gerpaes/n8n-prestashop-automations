@@ -18,9 +18,11 @@ Si solo se hace el paso 2, el botón aparece pero la pulsación se rechaza («Es
 | Comando | Qué hace |
 |---|---|
 | Foto + pie (título / precio / cantidad) | Crea el producto desactivado y ofrece categorías → Publicar / Descartar |
-| `/buscar <texto>` | Lista hasta 10 productos cuyo nombre contiene el texto, con su estado y el comando para cambiarlo |
+| `/buscar <texto>` | Lista hasta 10 productos cuyo nombre contiene el texto, con su estado, su stock y el comando para cambiarlo |
 | `/activar_<id>` | Activa el producto (no si sigue en Inicio) |
 | `/desactivar_<id>` | Desactiva el producto |
-| `/productos` | Botones de categoría → lista de esa categoría (🟢 activo · ⚪ desactivado · 🗑️ descartado) |
+| `/productos` | Botones de categoría → lista de esa categoría con stock (🟢 activo · ⚪ desactivado · 🗑️ descartado) |
+| `/ver_<id>` | Ficha del producto: estado, categoría, stock y botones −1 / +1 / +5 (editan el mismo mensaje) |
+| `/fijar_<id> <n>` | Fija el stock exacto (0–999). A 0, el producto se desactiva solo; no se reactiva automáticamente (usa `/activar_<id>`) |
 
 Los comandos se pueden tocar directamente en los resultados de `/buscar`. Solo responden a usuarios de la Data table `usuarios_autorizados`.
