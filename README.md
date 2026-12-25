@@ -23,6 +23,10 @@ Si solo se hace el paso 2, el botón aparece pero la pulsación se rechaza («Es
 | `/desactivar_<id>` | Desactiva el producto |
 | `/productos` | Botones de categoría → lista de esa categoría con stock (🟢 activo · ⚪ desactivado · 🗑️ descartado) |
 | `/ver_<id>` | Ficha del producto: estado, categoría, stock y botones −1 / +1 / +5 (editan el mismo mensaje) |
-| `/fijar_<id> <n>` | Fija el stock exacto (0–999). A 0, el producto se desactiva solo; no se reactiva automáticamente (usa `/activar_<id>`) |
+| `/fijar_<id> <n>` | Fija el stock exacto (0–999). A 0, una pieza única se desactiva sola (no se reactiva sola: usa `/activar_<id>`); un producto encargable sigue activo |
+| `/unica_<id>` | Marca el producto como pieza única (`out_of_stock = 0`): al agotarse se desactiva |
+| `/encargable_<id>` | Marca el producto como encargable (`out_of_stock = 1`): al agotarse sigue visible. Es el valor de los productos nuevos |
+
+Los productos con `out_of_stock = 2` siguen el ajuste general de PrestaShop «Permitir ventas de productos que están fuera de stock». El bot los trata como encargables, así que ese ajuste debe quedarse en **Sí**.
 
 Los comandos se pueden tocar directamente en los resultados de `/buscar`. Solo responden a usuarios de la Data table `usuarios_autorizados`.

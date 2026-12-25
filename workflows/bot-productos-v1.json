@@ -325,7 +325,7 @@
         "sendBody": true,
         "contentType": "raw",
         "rawContentType": "application/xml",
-        "body": "={{ $('Leer stock').item.json.data.replace(/<quantity>[\\s\\S]*?<\\/quantity>/, '<quantity><![CDATA[' + $('Parsear y validar').item.json.cantidad + ']]></quantity>') }}",
+        "body": "={{ $('Leer stock').item.json.data.replace(/<quantity>[\\s\\S]*?<\\/quantity>/, '<quantity><![CDATA[' + $('Parsear y validar').item.json.cantidad + ']]></quantity>').replace(/<out_of_stock>[\\s\\S]*?<\\/out_of_stock>/, '<out_of_stock><![CDATA[1]]></out_of_stock>') }}",
         "options": {
           "response": {
             "response": {
@@ -506,7 +506,7 @@
                 },
                 "conditions": [
                   {
-                    "leftValue": "={{ !!$('Telegram Trigger').first().json.message && !/^\\/(buscar|productos|activar_|desactivar_|ver_|fijar_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
+                    "leftValue": "={{ !!$('Telegram Trigger').first().json.message && !/^\\/(buscar|productos|activar_|desactivar_|ver_|fijar_|unica_|encargable_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
                     "rightValue": "",
                     "operator": {
                       "type": "boolean",
@@ -557,7 +557,7 @@
                 "conditions": [
                   {
                     "id": "f9bc2677-27fa-4abd-9e6c-762a7e2ac1c3",
-                    "leftValue": "={{ /^\\/(buscar|productos|activar_|desactivar_|ver_|fijar_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
+                    "leftValue": "={{ /^\\/(buscar|productos|activar_|desactivar_|ver_|fijar_|unica_|encargable_)/.test($('Telegram Trigger').first().json.message?.text ?? '') }}",
                     "rightValue": "",
                     "operator": {
                       "type": "boolean",
@@ -980,7 +980,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Comandos: /buscar <texto> · /activar_<id> · /desactivar_<id>\nconst msg = $('Telegram Trigger').first().json.message ?? {};\nconst texto = (msg.text ?? '').trim();\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// /buscar <texto>   (el @nombre_del_bot opcional es por si algún día se usa en un grupo)\nconst busqueda = /^\\/buscar(?:@\\w+)?(?:\\s+([\\s\\S]*))?$/.exec(texto);\nif (busqueda) {\n  const termino = (busqueda[1] ?? '').trim().replace(/\\s+/g, ' ');\n  if (termino.length < 3 || termino.length > 40) {\n    return fallo('Escribe entre 3 y 40 caracteres. Ejemplo: /buscar capibara');\n  }\n  // Solo letras (con tildes y ñ), números y espacios: el término irá dentro de una URL de PrestaShop\n  if (!/^[\\p{L}\\p{N} ]+$/u.test(termino)) {\n    return fallo('Busca solo con letras, números y espacios.');\n  }\n  return exito({ accion: 'buscar', termino });\n}\n\n// /activar_<id> · /desactivar_<id>\nconst cambio = /^\\/(activar|desactivar)_(\\d+)(?:@\\w+)?$/.exec(texto);\nif (cambio) {\n  return exito({ accion: cambio[1] === 'activar' ? 'on' : 'off', id_producto: Number(cambio[2]) });\n}\n\n// /productos\nif (/^\\/productos(?:@\\w+)?$/.test(texto)) {\n  return exito({ accion: 'productos' });\n}\n\n// /ver_<id>\nconst ver = /^\\/ver_(\\d+)(?:@\\w+)?$/.exec(texto);\nif (ver) return exito({ accion: 'ver', id_producto: Number(ver[1]) });\n\n// /fijar_<id> <cantidad 0-999>\nconst fijar = /^\\/fijar_(\\d+)(?:@\\w+)?\\s+(\\d{1,3})$/.exec(texto);\nif (fijar) return exito({ accion: 'fijar', id_producto: Number(fijar[1]), cantidad: Number(fijar[2]) });\nif (/^\\/fijar_\\d+/.test(texto)) {\n  return fallo('Escribe la cantidad después del comando, separada por un espacio. Ejemplo: /fijar_52 5');\n}\n\nreturn fallo('Comando no reconocido. Usa /buscar seguido de lo que quieras encontrar.');"
+        "jsCode": "// Comandos: /buscar <texto> · /activar_<id> · /desactivar_<id>\nconst msg = $('Telegram Trigger').first().json.message ?? {};\nconst texto = (msg.text ?? '').trim();\nconst base = { chat_id: msg.chat?.id, message_id: msg.message_id };\nconst fallo = (error) => [{ json: { ...base, ok: false, error } }];\nconst exito = (datos) => [{ json: { ...base, ok: true, error: null, ...datos } }];\n\n// /buscar <texto>   (el @nombre_del_bot opcional es por si algún día se usa en un grupo)\nconst busqueda = /^\\/buscar(?:@\\w+)?(?:\\s+([\\s\\S]*))?$/.exec(texto);\nif (busqueda) {\n  const termino = (busqueda[1] ?? '').trim().replace(/\\s+/g, ' ');\n  if (termino.length < 3 || termino.length > 40) {\n    return fallo('Escribe entre 3 y 40 caracteres. Ejemplo: /buscar capibara');\n  }\n  // Solo letras (con tildes y ñ), números y espacios: el término irá dentro de una URL de PrestaShop\n  if (!/^[\\p{L}\\p{N} ]+$/u.test(termino)) {\n    return fallo('Busca solo con letras, números y espacios.');\n  }\n  return exito({ accion: 'buscar', termino });\n}\n\n// /activar_<id> · /desactivar_<id>\nconst cambio = /^\\/(activar|desactivar)_(\\d+)(?:@\\w+)?$/.exec(texto);\nif (cambio) {\n  return exito({ accion: cambio[1] === 'activar' ? 'on' : 'off', id_producto: Number(cambio[2]) });\n}\n\n// /productos\nif (/^\\/productos(?:@\\w+)?$/.test(texto)) {\n  return exito({ accion: 'productos' });\n}\n\n// /ver_<id>\nconst ver = /^\\/ver_(\\d+)(?:@\\w+)?$/.exec(texto);\nif (ver) return exito({ accion: 'ver', id_producto: Number(ver[1]) });\n\n// /fijar_<id> <cantidad 0-999>\nconst fijar = /^\\/fijar_(\\d+)(?:@\\w+)?\\s+(\\d{1,3})$/.exec(texto);\nif (fijar) return exito({ accion: 'fijar', id_producto: Number(fijar[1]), cantidad: Number(fijar[2]) });\nif (/^\\/fijar_\\d+/.test(texto)) {\n  return fallo('Escribe la cantidad después del comando, separada por un espacio. Ejemplo: /fijar_52 5');\n}\n\n// /unica_<id> y /encargable_<id> → tipo de producto (out_of_stock)\nconst tipo = /^\\/(unica|encargable)_(\\d+)(?:@\\w+)?$/.exec(texto);\nif (tipo) return exito({ accion: tipo[1], id_producto: Number(tipo[2]) });\n\nreturn fallo('Comando no reconocido. Usa /buscar seguido de lo que quieras encontrar.');"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -1783,7 +1783,7 @@
           "conditions": [
             {
               "id": "66d027a7-48ce-41aa-bd19-ee0f187618f7",
-              "leftValue": "={{ ['ver', 'fijar'].includes($json.accion) }}",
+              "leftValue": "={{ ['ver','fijar','unica','encargable'].includes($json.accion) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -1866,7 +1866,7 @@
           "parameters": [
             {
               "name": "display",
-              "value": "[id,id_product,quantity]"
+              "value": "[id,id_product,quantity,out_of_stock]"
             },
             {
               "name": "filter[id_product]",
@@ -1913,7 +1913,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Ficha de un producto con su stock (#13)\nconst CATEGORIAS = {\n  2: 'Sin categoría (Inicio)',\n  3: 'Muñecos y Peluches',\n  10: 'Bolsos',\n  11: 'Llaveros',\n  13: 'Flores y decoración',\n  14: 'Navidad',\n};\nconst PREFIJO_DESCARTADO = '[DESCARTADO] ';\n\n// Viene de un comando (/ver_, /fijar_) o de un botón ±\nconst origen = $('Validar comando').isExecuted ? $('Validar comando').first().json : $('Validar pulsación').first().json;\nconst { chat_id, message_id, id_producto: id } = origen;\n\nconst escaparHtml = (texto) => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst leerCuerpo = (respuesta) => {\n  let cuerpo = respuesta.body ?? respuesta.data ?? {};\n  if (typeof cuerpo === 'string') {\n    try { cuerpo = JSON.parse(cuerpo); } catch { cuerpo = {}; }\n  }\n  return cuerpo;\n};\nconst responder = (datos) => [{ json: { chat_id, message_id, id_producto: id, ...datos } }];\n\n// 1. Producto\nconst cuerpo = leerCuerpo($('Leer ficha producto').first().json);\nconst producto = Array.isArray(cuerpo.products) ? cuerpo.products[0] : undefined;\nif (!producto) return responder({ existe: false, texto: `❌ No existe el producto ${id}.` });\n\n// 2. Stock (ya actualizado si venimos de un cambio)\nconst cuerpoStock = leerCuerpo($input.first().json);\nconst fila = Array.isArray(cuerpoStock.stock_availables) ? cuerpoStock.stock_availables[0] : undefined;\nconst stock = fila ? Number(fila.quantity) : null;\n\n// 3. Si venimos de un cambio de stock, mostrar qué ha pasado\nconst calculo = $('Calcular stock').isExecuted ? $('Calcular stock').first().json : null;\nconst avisoStock = calculo?.ok\n  ? (calculo.sin_cambio ? `ℹ️ El stock ya era ${calculo.actual} ud.` : `✏️ Stock: ${calculo.actual} → ${calculo.nueva} ud.`)\n  : null;\n\n// NUEVO · 3b. Si el stock llegó a 0 y se desactivó el producto, avisar del motivo\nconst desactivacion = $('Desactivar producto').isExecuted ? $('Desactivar producto').first().json : null;\nconst avisoDesactivado = desactivacion?.statusCode === 200\n  ? '⚪ Sin stock: lo he desactivado automáticamente.'\n  : null;\n\n// 4. Texto de la ficha\nconst nombre = typeof producto.name === 'string' ? producto.name : (producto.name?.[0]?.value ?? '');\nconst activo = String(producto.active) === '1';\nconst descartado = nombre.startsWith(PREFIJO_DESCARTADO);\nconst categoria = CATEGORIAS[Number(producto.id_category_default)] ?? `Categoría ${producto.id_category_default}`;\nconst estado = descartado\n  ? '🗑️ Descartado'\n  : activo ? `🟢 Activo → /desactivar_${id}` : `⚪ Desactivado → /activar_${id}`;\n\nconst texto = [\n  `📦 <b>${escaparHtml(nombre)}</b>`,\n  `ID ${id} · ${escaparHtml(categoria)}`,\n  estado,\n  `Stock: <b>${stock ?? '?'} ud.</b>`,\n  ...(avisoStock ? [avisoStock] : []),\n  ...(avisoDesactivado ? [avisoDesactivado] : []), // NUEVO\n  '',\n  `Cantidad exacta: escribe /fijar_${id} y el número (ej. /fijar_${id} 5)`,\n].join('\\n');\n\nreturn responder({ existe: true, stock, texto });"
+        "jsCode": "// Ficha de un producto con su stock y su tipo (#13 + #16)\nconst CATEGORIAS = {\n  2: 'Sin categoría (Inicio)',\n  3: 'Muñecos y Peluches',\n  10: 'Bolsos',\n  11: 'Llaveros',\n  13: 'Flores y decoración',\n  14: 'Navidad',\n};\nconst PREFIJO_DESCARTADO = '[DESCARTADO] ';\nconst OOS_UNICA = 0;   // NUEVO: out_of_stock 0 = pieza única (1 o 2 = se puede encargar)\n\n// Viene de un comando (/ver_, /fijar_, /unica_, /encargable_) o de un botón ±\nconst origen = $('Validar comando').isExecuted ? $('Validar comando').first().json : $('Validar pulsación').first().json;\nconst { chat_id, message_id, id_producto: id, accion } = origen;\n\nconst escaparHtml = (texto) => String(texto).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst leerCuerpo = (respuesta) => {\n  let cuerpo = respuesta.body ?? respuesta.data ?? {};\n  if (typeof cuerpo === 'string') {\n    try { cuerpo = JSON.parse(cuerpo); } catch { cuerpo = {}; }\n  }\n  return cuerpo;\n};\nconst responder = (datos) => [{ json: { chat_id, message_id, id_producto: id, ...datos } }];\n\n// 1. Producto\nconst cuerpo = leerCuerpo($('Leer ficha producto').first().json);\nconst producto = Array.isArray(cuerpo.products) ? cuerpo.products[0] : undefined;\nif (!producto) return responder({ existe: false, texto: `❌ No existe el producto ${id}.` });\n\n// 2. Stock y tipo (ya actualizados si venimos de un cambio)\nconst cuerpoStock = leerCuerpo($input.first().json);\nconst fila = Array.isArray(cuerpoStock.stock_availables) ? cuerpoStock.stock_availables[0] : undefined;\nconst stock = fila ? Number(fila.quantity) : null;\nconst esUnica = fila ? Number(fila.out_of_stock) === OOS_UNICA : false;   // NUEVO\n\n// 3. Avisos según lo que se haya hecho\nconst calculo = $('Calcular stock').isExecuted ? $('Calcular stock').first().json : null;\nconst esCambioTipo = ['unica', 'encargable'].includes(accion);   // NUEVO\n\n// Aviso de stock: solo para /fijar_ y botones ± (no para cambios de tipo)\nconst avisoStock = calculo?.ok && !esCambioTipo\n  ? (calculo.nueva === calculo.actual ? `ℹ️ El stock ya era ${calculo.actual} ud.` : `✏️ Stock: ${calculo.actual} → ${calculo.nueva} ud.`)\n  : null;\n\n// NUEVO · Aviso de tipo: solo para /unica_ y /encargable_\nconst nombreTipo = (unica) => (unica ? 'pieza única' : 'se puede encargar');\nconst avisoTipo = calculo?.ok && esCambioTipo\n  ? (calculo.tipo_cambia ? `✏️ Ahora: ${nombreTipo(calculo.es_unica)}.` : `ℹ️ Ya era: ${nombreTipo(calculo.es_unica)}.`)\n  : null;\n\n// Pieza única que se ha quedado sin stock → desactivada\nconst desactivacion = $('Desactivar producto').isExecuted ? $('Desactivar producto').first().json : null;\nconst avisoDesactivado = desactivacion?.statusCode === 200\n  ? '⚪ Pieza única sin stock: la he desactivado automáticamente.'   // NUEVO: texto más preciso\n  : null;\n\n// 4. Texto de la ficha\nconst nombre = typeof producto.name === 'string' ? producto.name : (producto.name?.[0]?.value ?? '');\nconst activo = String(producto.active) === '1';\nconst descartado = nombre.startsWith(PREFIJO_DESCARTADO);\nconst categoria = CATEGORIAS[Number(producto.id_category_default)] ?? `Categoría ${producto.id_category_default}`;\nconst estado = descartado\n  ? '🗑️ Descartado'\n  : activo ? `🟢 Activo → /desactivar_${id}` : `⚪ Desactivado → /activar_${id}`;\n// NUEVO · Tipo con el comando para cambiarlo\nconst tipo = esUnica\n  ? `💎 Pieza única (al agotarse se desactiva) → /encargable_${id}`\n  : `🧶 Se puede encargar (al agotarse se puede reservar) → /unica_${id}`;\n\nconst texto = [\n  `📦 <b>${escaparHtml(nombre)}</b>`,\n  `ID ${id} · ${escaparHtml(categoria)}`,\n  estado,\n  tipo,                                                  // NUEVO\n  `Stock: <b>${stock ?? '?'} ud.</b>`,\n  ...(avisoStock ? [avisoStock] : []),\n  ...(avisoTipo ? [avisoTipo] : []),                     // NUEVO\n  ...(avisoDesactivado ? [avisoDesactivado] : []),\n  '',\n  `Cantidad exacta: escribe /fijar_${id} y el número (ej. /fijar_${id} 5)`,\n].join('\\n');\n\nreturn responder({ existe: true, stock, texto });"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -2049,40 +2049,6 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "fa9ed71e-23df-4383-b3ab-fd72510f4664",
-              "leftValue": "={{ $json.accion }}",
-              "rightValue": "fijar",
-              "operator": {
-                "type": "string",
-                "operation": "equals",
-                "name": "filter.operator.equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        560,
-        -752
-      ],
-      "id": "eb672cdc-421c-4593-a0ac-e59ffb712f88",
-      "name": "¿Es /fijar?"
-    },
-    {
-      "parameters": {
         "url": "=http://prestashop.local/api/stock_availables",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpBasicAuth",
@@ -2133,7 +2099,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Calcula el nuevo stock y prepara el XML del PUT (#13)\nconst MAX_STOCK = 999;\nconst origen = $('Validar comando').isExecuted ? $('Validar comando').first().json : $('Validar pulsación').first().json;\nconst idProducto = origen.id_producto;\nconst fallo = (error) => [{ json: { ok: false, error, id_producto: idProducto } }];\n\nconst lectura = $input.first().json;\nif (lectura.statusCode !== 200) return fallo(`No se pudo leer el stock (código ${lectura.statusCode}).`);\n\n// La lista llega como <stock_availables><stock_available>…</stock_available></stock_availables>\nconst bloque = /<stock_available>[\\s\\S]*?<\\/stock_available>/.exec(String(lectura.data ?? ''))?.[0];\nif (!bloque) return fallo(`No existe el producto ${idProducto}.`);\n\nconst idFila = Number(/<id><!\\[CDATA\\[(\\d+)\\]\\]><\\/id>/.exec(bloque)?.[1]);\nconst actual = Number(/<quantity><!\\[CDATA\\[(-?\\d+)\\]\\]><\\/quantity>/.exec(bloque)?.[1]);\n\n// fijar → cantidad exacta · stk → suma o resta, siempre entre 0 y MAX_STOCK\nconst nueva = origen.accion === 'fijar'\n  ? origen.cantidad\n  : Math.min(MAX_STOCK, Math.max(0, actual + origen.delta));\n\n// El PUT espera <prestashop><stock_available>…</stock_available></prestashop>\nconst bloqueNuevo = bloque.replace(/<quantity>[\\s\\S]*?<\\/quantity>/, `<quantity><![CDATA[${nueva}]]></quantity>`);\nconst xml = `<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n<prestashop xmlns:xlink=\"http://www.w3.org/1999/xlink\">${bloqueNuevo}</prestashop>`;\n\nreturn [{ json: {\n  ok: true,\n  error: null,\n  id_producto: idProducto,\n  id_fila: idFila,\n  actual,\n  nueva,\n  sin_cambio: nueva === actual,\n  xml,\n} }];"
+        "jsCode": "// #13 + #16 · Calcula el nuevo stock y/o el tipo (pieza única / encargable)\nconst MAX_STOCK = 999;\n// out_of_stock en stock_availables: 0 = denegar (pieza única) · 1 = permitir · 2 = config. general (permitir)\nconst OOS_UNICA = 0;          // NUEVO\nconst OOS_ENCARGABLE = 1;     // NUEVO\n\nconst origen = $('Validar comando').isExecuted ? $('Validar comando').first().json : $('Validar pulsación').first().json;\nconst idProducto = origen.id_producto;\nconst fallo = (error) => [{ json: { ok: false, error, id_producto: idProducto } }];\n\nconst lectura = $input.first().json;\nif (lectura.statusCode !== 200) return fallo(`No se pudo leer el stock (código ${lectura.statusCode}).`);\n\nconst bloque = /<stock_available>[\\s\\S]*?<\\/stock_available>/.exec(String(lectura.data ?? ''))?.[0];\nif (!bloque) return fallo(`No existe el producto ${idProducto}.`);\n\nconst idFila = Number(/<id><!\\[CDATA\\[(\\d+)\\]\\]><\\/id>/.exec(bloque)?.[1]);\nconst actual = Number(/<quantity><!\\[CDATA\\[(-?\\d+)\\]\\]><\\/quantity>/.exec(bloque)?.[1]);\nconst oosActual = Number(/<out_of_stock><!\\[CDATA\\[(\\d)\\]\\]><\\/out_of_stock>/.exec(bloque)?.[1]);   // NUEVO\n\n// Cantidad nueva: fijar → valor exacto · botón → suma con límites · cambio de tipo → igual\nlet nueva = actual;\nif (origen.accion === 'fijar') nueva = origen.cantidad;\nif (origen.accion === 'stk') nueva = Math.min(MAX_STOCK, Math.max(0, actual + origen.delta));\n\n// NUEVO · Tipo nuevo: solo cambia con /unica_ o /encargable_\nlet oosNuevo = oosActual;\nif (origen.accion === 'unica') oosNuevo = OOS_UNICA;\nif (origen.accion === 'encargable') oosNuevo = OOS_ENCARGABLE;\n\nconst sinCambio = nueva === actual && oosNuevo === oosActual;   // NUEVO: también mira el tipo\n\nconst bloqueNuevo = bloque\n  .replace(/<quantity>[\\s\\S]*?<\\/quantity>/, `<quantity><![CDATA[${nueva}]]></quantity>`)\n  .replace(/<out_of_stock>[\\s\\S]*?<\\/out_of_stock>/, `<out_of_stock><![CDATA[${oosNuevo}]]></out_of_stock>`);   // NUEVO\nconst xml = `<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n<prestashop xmlns:xlink=\"http://www.w3.org/1999/xlink\">${bloqueNuevo}</prestashop>`;\n\nreturn [{\n  json: {\n    ok: true,\n    error: null,\n    id_producto: idProducto,\n    id_fila: idFila,\n    actual,\n    nueva,\n    oos_actual: oosActual,                         // NUEVO\n    oos_nuevo: oosNuevo,                           // NUEVO\n    es_unica: oosNuevo === OOS_UNICA,              // NUEVO: tipo DESPUÉS del cambio\n    tipo_cambia: oosNuevo !== oosActual,           // NUEVO: para el aviso de la ficha\n    sin_cambio: sinCambio,\n    xml,\n  },\n}];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -2395,39 +2361,6 @@
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 3
-          },
-          "conditions": [
-            {
-              "id": "8796c1f9-4411-42d0-9c84-14b986f5e075",
-              "leftValue": "={{ $('Calcular stock').first().json.nueva }}",
-              "rightValue": 0,
-              "operator": {
-                "type": "number",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.3,
-      "position": [
-        2128,
-        -1872
-      ],
-      "id": "2bf583a1-a7d0-486b-abbf-8249c5cde488",
-      "name": "¿Sin stock?"
-    },
-    {
-      "parameters": {
         "url": "=http://prestashop.local/api/products/{{ $('Calcular stock').first().json.id_producto }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpBasicAuth",
@@ -2657,6 +2590,74 @@
           "name": "Telegram - arteycrochet_productos_bot"
         }
       }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fa9ed71e-23df-4383-b3ab-fd72510f4664",
+              "leftValue": "={{ ['fijar','unica','encargable'].includes($json.accion) }}",
+              "rightValue": "fijar",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        560,
+        -752
+      ],
+      "id": "eb672cdc-421c-4593-a0ac-e59ffb712f88",
+      "name": "¿Cambia stock o tipo?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8796c1f9-4411-42d0-9c84-14b986f5e075",
+              "leftValue": "={{ $('Calcular stock').first().json.nueva === 0 && $('Calcular stock').first().json.es_unica }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2128,
+        -1872
+      ],
+      "id": "2bf583a1-a7d0-486b-abbf-8249c5cde488",
+      "name": "¿Pieza única sin stock?"
     }
   ],
   "connections": {
@@ -3229,7 +3230,7 @@
       "main": [
         [
           {
-            "node": "¿Es /fijar?",
+            "node": "¿Cambia stock o tipo?",
             "type": "main",
             "index": 0
           }
@@ -3312,24 +3313,6 @@
         ]
       ]
     },
-    "¿Es /fijar?": {
-      "main": [
-        [
-          {
-            "node": "Leer fila stock",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Leer ficha producto",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Leer fila stock": {
       "main": [
         [
@@ -3403,7 +3386,7 @@
       "main": [
         [
           {
-            "node": "¿Sin stock?",
+            "node": "¿Pieza única sin stock?",
             "type": "main",
             "index": 0
           }
@@ -3452,24 +3435,6 @@
         [
           {
             "node": "Editar ficha",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "¿Sin stock?": {
-      "main": [
-        [
-          {
-            "node": "Leer producto (sin stock)",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Leer ficha producto",
             "type": "main",
             "index": 0
           }
@@ -3567,6 +3532,42 @@
           }
         ]
       ]
+    },
+    "¿Cambia stock o tipo?": {
+      "main": [
+        [
+          {
+            "node": "Leer fila stock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer ficha producto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Pieza única sin stock?": {
+      "main": [
+        [
+          {
+            "node": "Leer producto (sin stock)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Leer ficha producto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -3578,7 +3579,7 @@
     "errorWorkflow": "BMFtP3IBSP4o0r7k",
     "callerPolicy": "workflowsFromSameOwner"
   },
-  "versionId": "8df86652-67bf-4c31-8131-b8900e1588f6",
+  "versionId": "e7900519-89f4-483c-b1ac-fcf97e24a05e",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "26bad20beab17d705a9d3064fe74f20e8246d5e2417465fd7183283e18b14c28"
