@@ -1,0 +1,119 @@
+{
+  "name": "Avisos de pedidos (#8)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pedido-nuevo",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "aa9effd9-86c2-4531-8af6-bc5c77cd68c5",
+      "name": "Webhook",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "soCxAbLbvbJkNbn6",
+          "name": "Secreto webhook pedidos"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💬 Abrir WhatsApp",
+                    "additionalFields": {
+                      "url": "={{ $json.enlace_whatsapp }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        416,
+        0
+      ],
+      "id": "8f22793d-50ec-4429-b452-a55ca3c7e506",
+      "name": "Avisar pedido",
+      "retryOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// #8 · Pedido de la tienda → mensaje de Telegram con enlace de WhatsApp al cliente\nconst DESTINATARIOS = [CHAT_ID_GERSON, CHAT_ID_NORMA]; // Gerson y Norma\n\nconst pedido = $input.first().json.body;\n\nconst escaparHtml = (texto) => String(texto ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst euros = (importe) => `${Number(importe).toFixed(2).replace('.', ',')} €`;\n\n// wa.me necesita el prefijo del país: 9 cifras se consideran un número español\nconst cifras = String(pedido.telefono ?? '').replace(/\\D/g, '').replace(/^00/, '');\nconst telefono = cifras.length === 9 ? `34${cifras}` : cifras;\n\nconst lineas = pedido.productos.map((producto) => {\n  const porTejer = Math.min(producto.cantidad, Math.max(0, -producto.stock));\n  let nota = '';\n  if (porTejer > 0) nota = ` · 🧶 por tejer: ${porTejer}`;\n  if (producto.pieza_unica && producto.stock <= 0) nota = ' · 💎 pieza única: retirada de la tienda';\n  return `• ${producto.cantidad} × ${escaparHtml(producto.nombre)} · ${euros(producto.total)}${nota}`;\n});\n\nconst comentario = String(pedido.comentario ?? '').trim();\n\nconst texto = [\n  `🛒 <b>Pedido nuevo ${escaparHtml(pedido.referencia)}</b>`,\n  '',\n  ...lineas,\n  `<b>Total: ${euros(pedido.total)}</b> (entrega a convenir)`,\n  '',\n  `👤 ${escaparHtml(pedido.cliente)}`,\n  `📱 ${escaparHtml(pedido.telefono)}`,\n  ...(comentario ? [`💬 «${escaparHtml(comentario)}»`] : []),\n].join('\\n');\n\nconst saludo = `Hola, ${pedido.cliente}. Te escribo de Arte y Crochet por tu pedido ${pedido.referencia}. ¿Cómo te viene mejor el pago y la entrega?`;\nconst enlace_whatsapp = `https://wa.me/${telefono}?text=${encodeURIComponent(saludo)}`;\n\nreturn DESTINATARIOS.map((chat_id) => ({ json: { chat_id, texto, enlace_whatsapp } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        0
+      ],
+      "id": "7e189953-971f-4125-b044-9370071f4d4c",
+      "name": "Preparar aviso"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Preparar aviso",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar aviso": {
+      "main": [
+        [
+          {
+            "node": "Avisar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar pedido": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "BMFtP3IBSP4o0r7k",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}

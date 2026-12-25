@@ -30,3 +30,14 @@ Si solo se hace el paso 2, el botón aparece pero la pulsación se rechaza («Es
 Los productos con `out_of_stock = 2` siguen el ajuste general de PrestaShop «Permitir ventas de productos que están fuera de stock». El bot los trata como encargables, así que ese ajuste debe quedarse en **Sí**.
 
 Los comandos se pueden tocar directamente en los resultados de `/buscar`. Solo responden a usuarios de la Data table `usuarios_autorizados`.
+
+## Avisos de pedidos de la tienda
+
+El módulo `pagoacordado` (repo `Arte-y-Crochet`) avisa a n8n por la red interna de Docker cuando entra un pedido.
+
+| Workflow | Qué hace |
+|---|---|
+| `avisos-pedidos.json` | Webhook `pedido-nuevo` (Header Auth `X-Arte-Secreto`) → mensaje de Telegram con botón «Abrir WhatsApp» hacia el cliente |
+| `avisos-pendientes.json` | Cada 15 min pide a la tienda que reenvíe los avisos que fallaron; si siguen fallando, salta `Avisos de error` |
+
+Al importarlos: asignar las credenciales y poner los ID de Telegram en `DESTINATARIOS`.
