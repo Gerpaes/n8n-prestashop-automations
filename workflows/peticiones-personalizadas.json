@@ -1,0 +1,216 @@
+{
+  "name": "Peticiones personalizadas (#10)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pedido-personalizado",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "noData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -688,
+        112
+      ],
+      "id": "094965b9-7d3a-477a-abe3-0c7e3906a0c0",
+      "name": "Petición nueva",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "soCxAbLbvbJkNbn6",
+          "name": "Secreto webhook pedidos"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// A quién se avisa. Para añadir a Norma (issue #5): [CHAT_ID_GERSON, CHAT_ID_NORMA]\nconst DESTINATARIOS = [CHAT_ID_GERSON];\n\nconst entrada = $input.first();\nconst datos = entrada.json.body;\n\nconst escapar = (texto) =>\n  String(texto ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n\n// Telegram admite 1024 caracteres junto a una foto: se recorta solo lo que haga falta.\nconst recortar = (texto, maximo) => {\n  const limpio = String(texto ?? '');\n  return limpio.length <= maximo ? limpio : `${limpio.slice(0, maximo - 1).replace(/[\\uD800-\\uDBFF]$/, '')}…`;\n};\n\nconst lineas = [\n  '🧶 <b>Petición personalizada</b>',\n  '',\n  escapar(recortar(datos.descripcion, 800)),\n  '',\n  `👤 ${escapar(datos.nombre)}`,\n  `📱 +${escapar(datos.telefono)}`,\n];\nif (datos.producto) {\n  lineas.push(`🔗 Partió de: ${escapar(recortar(datos.producto, 60))} (/ver_${Number(datos.id_producto)})`);\n}\n\nconst saludo = `Hola, ${datos.nombre}. Soy Norma, de Arte y Crochet. Te escribo por la pieza personalizada que nos has pedido.`;\n\n// El archivo adjunto es la foto, se llame como se llame.\nconst foto = Object.values(entrada.binary ?? {})[0];\n\nreturn DESTINATARIOS.map((chatId) => ({\n  json: {\n    chatId,\n    texto: lineas.join('\\n'),\n    urlWhatsapp: `https://wa.me/${datos.telefono}?text=${encodeURIComponent(saludo)}`,\n    conFoto: Boolean(foto),\n  },\n  ...(foto ? { binary: { foto } } : {}),\n}));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        112
+      ],
+      "id": "b91dd7b1-64ea-4d41-83a4-3c8bbdd49ccb",
+      "name": "Preparar petición"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1f0c1de-0009-4a10-9b01-000000000009",
+              "leftValue": "={{ $json.conFoto }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -240,
+        112
+      ],
+      "id": "069933d9-e1e9-4ced-98b5-03222dc6e7c1",
+      "name": "¿Trae foto?"
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "={{ $json.chatId }}",
+        "binaryData": true,
+        "binaryPropertyName": "foto",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💬 Abrir WhatsApp",
+                    "additionalFields": {
+                      "url": "={{ $json.urlWhatsapp }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "caption": "={{ $json.texto }}",
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "9d38ce5b-61c7-4c99-9bf8-6b1c4635c594",
+      "name": "Avisar con foto",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.texto }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "💬 Abrir WhatsApp",
+                    "additionalFields": {
+                      "url": "={{ $json.urlWhatsapp }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        224
+      ],
+      "id": "a4a686a1-7990-4fbf-b0a7-b03f00b3e48a",
+      "name": "Avisar sin foto",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "credentials": {
+        "telegramApi": {
+          "id": "FNknWZ6lvwHDRx0h",
+          "name": "Telegram - arteycrochet_productos_bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Petición nueva": {
+      "main": [
+        [
+          {
+            "node": "Preparar petición",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar petición": {
+      "main": [
+        [
+          {
+            "node": "¿Trae foto?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Trae foto?": {
+      "main": [
+        [
+          {
+            "node": "Avisar con foto",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Avisar sin foto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "errorWorkflow": "BMFtP3IBSP4o0r7k",
+    "callerPolicy": "workflowsFromSameOwner"
+  }
+}
