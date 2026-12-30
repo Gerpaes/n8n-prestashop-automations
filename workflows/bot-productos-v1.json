@@ -169,6 +169,7 @@
       ],
       "id": "9225f613-b92e-4fd3-9bbb-85ee272993a2",
       "name": "Descargar foto",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -280,6 +281,7 @@
       ],
       "id": "4726c6e9-3764-41d5-af84-84159dd75a43",
       "name": "Responder OK",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -401,6 +403,7 @@
       ],
       "id": "58cba0f5-b1a6-476e-bc7e-bbf22dc2e30e",
       "name": "Responder error validación",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -426,6 +429,7 @@
       ],
       "id": "d039a251-74a7-49c3-8052-fc88b2eff13b",
       "name": "Responder error tienda",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -451,6 +455,7 @@
       ],
       "id": "ae4df298-81b0-42fe-a1bf-375abd5b73f8",
       "name": "Responder aviso stock",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -677,6 +682,7 @@
       "id": "816a175b-4cad-4a96-97e3-03d75e1281b7",
       "name": "Confirmar pulsación",
       "executeOnce": false,
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -702,6 +708,7 @@
       ],
       "id": "f985ed05-76e8-4e8d-a2e3-785f18c34bda",
       "name": "Avisar pulsación no válida",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -840,6 +847,7 @@
       ],
       "id": "b84b4b12-b344-4ff7-9ca3-3e816ab02640",
       "name": "Avisar error guardado",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -864,6 +872,7 @@
       ],
       "id": "c00a3d94-404c-4e2e-ab48-38b3b87b4744",
       "name": "Avisar no se puede guardar",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -1043,6 +1052,7 @@
       ],
       "id": "95f48192-54e8-4079-9de2-45367ae0d898",
       "name": "Responder error comando",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -1433,6 +1443,7 @@
       ],
       "id": "f568da15-1ebb-41b7-8858-e436a0dfbffb",
       "name": "Responder menú categorías",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -1559,6 +1570,7 @@
       "id": "4cebfcdd-25d4-4de8-9fc0-1eb5a79cc7fb",
       "name": "Confirmar listado",
       "executeOnce": false,
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
@@ -2295,6 +2307,7 @@
       ],
       "id": "07ec6f37-bda1-4732-8c36-70cafa3a284f",
       "name": "Confirmar stock",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",

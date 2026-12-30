@@ -28,6 +28,7 @@
       ],
       "id": "646ce225-4556-4836-9d90-8c1e3151e51c",
       "name": "Avisar a Gerson",
+      "retryOnFail": true,
       "credentials": {
         "telegramApi": {
           "id": "FNknWZ6lvwHDRx0h",
